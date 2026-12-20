@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AYUTTHAYA – เปิดประตูสู่อาณาจักรอยุธยา</title>
+  <meta name="description" content="หนังสือเรียนดิจิทัลแบบอินเทอร์แอกทีฟ ประวัติศาสตร์ ม.2 เรื่องอาณาจักรอยุธยา">
+  <meta name="theme-color" content="#22140D">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322140D'/%3E%3Cpath d='M32 8l4 10h-8zM24 20h16l3 10H21zM19 32h26l3 22H16z' fill='%23C9A24E'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">ข้ามไปยังเนื้อหา</a>
+
+  <!-- แถบนำทางหลัก -->
+  <header class="topbar" id="topbar"></header>
+  <nav class="rail" id="rail" aria-label="ลำดับบทเรียน"></nav>
+
+  <!-- ลิ้นชักเมนูบทเรียน -->
+  <div class="drawer-scrim" id="drawerScrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="เมนูบทเรียน" aria-hidden="true"></aside>
+
+  <main id="view" class="view" tabindex="-1"></main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="modal-root" id="modalRoot"></div>
+  <div class="intro-root" id="introRoot"></div>
+
+  <noscript>
+    <p style="padding:2rem;font-family:sans-serif">กรุณาเปิดใช้งาน JavaScript เพื่อใช้หนังสือเรียนดิจิทัลเล่มนี้</p>
+  </noscript>
+
+  <!-- ภาพจริง + เครดิต (สร้างจาก Wikimedia Commons) -->
+  <script src="assets/img/credits.js"></script>
+  <!-- Core -->
+  <script src="js/core/store.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/ui.js"></script>
+  <script src="js/core/router.js"></script>
+  <script src="js/core/media.js"></script>
+  <script src="js/core/voice.js"></script>
+  <!-- Data -->
+  <script src="js/data/content.js"></script>
+  <script src="js/data/content-more.js"></script>
+  <script src="js/data/media-map.js"></script>
+  <script src="js/core/game.js"></script>
+  <!-- Art -->
+  <script src="js/art/art.js"></script>
+  <script src="js/art/iso.js"></script>
+  <script src="js/art/worldmap.js"></script>
+  <script src="js/data/teacher-guide.js"></script>
+  <!-- Components -->
+  <script src="js/components/widgets.js"></script>
+  <script src="js/core/report.js"></script>
+  <!-- Pages -->
+  <script src="js/pages/home.js"></script>
+  <script src="js/pages/explore.js"></script>
+  <script src="js/pages/timeline.js"></script>
+  <script src="js/pages/politics.js"></script>
+  <script src="js/pages/society.js"></script>
+  <script src="js/pages/economy.js"></script>
+  <script src="js/pages/foreign.js"></script>
+  <script src="js/pages/arts.js"></script>
+  <script src="js/pages/detective.js"></script>
+  <script src="js/pages/simulation.js"></script>
+  <script src="js/pages/final.js"></script>
+  <script src="js/pages/dashboard.js"></script>
+  <script src="js/pages/guide.js"></script>
+  <script src="assets/teacher-accounts.js"></script>
+  <script src="js/core/auth.js"></script>
+  <script src="js/pages/teacher.js"></script>
+  <!-- App shell -->
+  <script src="js/app.js"></script>
+</body>
+</html>
