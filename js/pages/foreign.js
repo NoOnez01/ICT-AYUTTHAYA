@@ -6,13 +6,17 @@
   var ui = AY.ui, esc = ui.esc, icon = ui.icon, C = AY.content, Wd = AY.widgets;
   var ART = { china: 'trade', japan: 'port', india: 'market', portugal: 'portugal', netherlands: 'ships', france: 'narai' };
 
+  /* ป้ายสรุปความสัมพันธ์ อยุธยา ↔ ชาตินั้น */
+  var TIES = { china: ['การค้า', 'การทูต'], japan: ['การค้า', 'ชุมชนชาวญี่ปุ่น'], india: ['การค้า', 'วัฒนธรรม'], portugal: ['การค้า', 'การเข้ามาของชาวตะวันตก'],
+    netherlands: ['การค้า', 'บริษัท VOC'], france: ['การทูต', 'สมัยสมเด็จพระนารายณ์'] };
+
   function detail(id) {
     var c = C.countries.find(function (x) { return x.id === id; });
     if (!c) {
-      return '<div class="cty-empty">' + icon('globe') + '<h3>เลือกประเทศบนแผนที่</h3><p>กดจุดประเทศเพื่อดูเส้นทางและรูปแบบความสัมพันธ์กับอยุธยา สำรวจให้ครบทั้ง 6 ชาติ</p></div>';
+      return '<div class="cty-empty">' + icon('globe') + '<h3>เลือกประเทศบนแผนที่</h3><p>กดจุดประเทศ แล้วเส้นความสัมพันธ์กับอยุธยาจะปรากฏขึ้น สำรวจให้ครบทั้ง 6 ชาติ</p></div>';
     }
     return '<article class="cty enter-up">' +
-      '<div class="cty__head">' + AY.art.flag(c.id) + '<div><small>ความสัมพันธ์อยุธยา–' + esc(c.name) + '</small><h3>' + esc(c.name) + '</h3></div></div>' +
+      '<div class="cty__head">' + AY.art.flag(c.id) + '<div><h3>อยุธยา ↔ ' + esc(c.name) + '</h3><p class="cty__ties">' + TIES[c.id].map(function (t) { return '<span class="chip">' + t + '</span>'; }).join('') + '</p></div></div>' +
       '<div class="cty__art">' + AY.media.or(AY.MEDIA.countries[c.id], AY.art.scene(ART[c.id], 'ภาพประกอบเชิงสันนิษฐาน')) + '</div>' +
       '<p class="cty__type">' + icon('link') + esc(c.type) + '</p>' +
       Wd.voice('country-' + c.id) +
@@ -68,7 +72,7 @@
       var svg = root.querySelector('.worldmap');
       function select(id) {
         AY.game.mark('country:' + id, 10);
-        ui.$$('.wm-route', svg).forEach(function (r) { r.classList.toggle('is-active', r.dataset.route === id); });
+        ui.$$('.wm-route', svg).forEach(function (r) { r.classList.toggle('is-active', r.dataset.route === id); if (AY.store.get().marks['country:' + r.dataset.route]) r.classList.add('is-seen'); });
         ui.$$('.wm-pin', svg).forEach(function (p) {
           p.classList.toggle('is-active', p.dataset.country === id);
           if (AY.store.get().marks['country:' + p.dataset.country]) p.classList.add('is-seen');

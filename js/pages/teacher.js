@@ -10,14 +10,18 @@
   var ui = AY.ui, esc = ui.esc, icon = ui.icon, C = AY.content, Wd = AY.widgets, G = C.teacherGuide, auth = AY.auth;
   var KEY = 'ayutthaya-teacher-v1'; // คีย์เดี่ยวคือข้อมูลรุ่นเดิมที่ใช้ PIN
   var LESSONS = C.lessons.filter(function (l) { return l.id !== 'home'; });
-  var tab = 'class', sort = 'no', gateMode = 'login';
+  var tab = 'teach', sort = 'no', gateMode = 'login';
 
   /* ---------------- ที่เก็บข้อมูลครู ---------------- */
   function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
-  function blank() { return { version: 1, kind: 'teacher', students: {}, checked: {} }; }
+  function blank() { return { version: 1, kind: 'teacher', students: {}, checked: {}, tools: { names: [], teams: [] } }; }
   function clean(d) {
     var out = blank();
     if (isObj(d.checked)) Object.keys(d.checked).forEach(function (k) { if (d.checked[k]) out.checked[k] = 1; });
+    if (isObj(d.tools)) { // รายชื่อและคะแนนทีมของโหมดสอนในห้อง
+      if (Array.isArray(d.tools.names)) out.tools.names = d.tools.names.map(String).slice(0, 200);
+      if (Array.isArray(d.tools.teams)) out.tools.teams = d.tools.teams.filter(isObj).slice(0, 8).map(function (t) { return { name: String(t.name || ''), score: Number(t.score) || 0 }; });
+    }
     if (isObj(d.students)) Object.keys(d.students).forEach(function (k) {
       var r = d.students[k];
       try {
@@ -43,7 +47,7 @@
   /** ให้ข้อมูลในหน่วยความจำตรงกับบัญชีที่ล็อกอินอยู่เสมอ */
   function sync() {
     var u = auth.current();
-    if ((u && u.id) !== (me && me.id)) { T = u ? load(u.id) : blank(); tab = 'class'; }
+    if ((u && u.id) !== (me && me.id)) { T = u ? load(u.id) : blank(); tab = 'teach'; }
     me = u; return me;
   }
   function save() {
@@ -106,6 +110,20 @@
   /* ======================== TABS ======================== */
   var VIEWS = {};
 
+  VIEWS.teach = function () {
+    return '<section class="card">' + Wd.section('สอนในห้อง', 'เลือกสถานีตามเส้นทางของหนังสือ แล้วฉายขึ้นจอได้ทันที แต่ละสถานีมีกิจกรรมให้ทั้งห้องกดเล่นบนจอ') +
+      '<ol class="t-decks">' + C.classStations.map(function (st) {
+        var n = C.classSlides(st.id).length;
+        return '<li><button class="t-deck" data-t-deck="' + st.id + '">' + AY.media.photo(st.img, { caption: false }) +
+          '<span class="t-deck__no">' + (st.no || icon('home')) + '</span><span class="t-deck__b"><small>' + icon(st.icon) + (st.no ? 'สถานีที่ ' + st.no : 'หน้าแรก') + ' · ' + n + ' สไลด์' + (st.period ? ' · คาบที่ ' + st.period : '') + '</small>' +
+          '<b>' + esc(st.title) + '</b><span>' + esc(st.goal) + '</span></span></button></li>';
+      }).join('') + '</ol></section>' +
+      '<section class="card">' + Wd.section('ก่อนเริ่มสอน') + '<ol class="t-how"><li>ต่อจอหรือโปรเจกเตอร์แบบ <b>ขยายหน้าจอ (Extend)</b> แล้วลากหน้าต่างหนังสือไปไว้ที่จอใหญ่</li>' +
+        '<li>เปิดสถานีที่จะสอน กด <b>จอครู</b> บันทึกครูและเฉลยจะแยกเป็นหน้าต่างใหม่ ให้เก็บไว้ที่จอของครู</li>' +
+        '<li>กด <b>เต็มจอ</b> แล้วเดินสไลด์ด้วยลูกศร หรือรีโมตพรีเซนต์</li></ol>' +
+        '<p class="muted small">ถ้าต่อจอแบบสะท้อนภาพ (Duplicate) นักเรียนจะเห็นจอครูด้วย ให้พิมพ์แผนการสอนหรือเฉลยไว้ดูแทน</p></section>';
+  };
+
   VIEWS['class'] = function () {
     var list = all();
     var head = '<div class="btnrow t-actions">' +
@@ -114,7 +132,7 @@
       (list.length ? '<button class="btn btn--ghost" data-t="csv">' + icon('download') + 'ดาวน์โหลดคะแนน (Excel/CSV)</button>' : '') + '</div>';
     if (!list.length) {
       return '<section class="card">' + Wd.section('ห้องเรียนของฉัน', 'ยังไม่มีงานนักเรียนในเครื่องนี้') +
-        '<ol class="t-how"><li><b>นักเรียน</b> เปิดสมุดนักสำรวจ ใส่ชื่อ ห้อง เลขที่ แล้วกด "ส่งออกเป็น PDF"</li>' +
+        '<ol class="t-how"><li><b>นักเรียน</b> เปิดสมุดนักสำรวจ ใส่ชื่อ ห้อง เลขที่ แล้วกด "ส่งออก Digital Portfolio (PDF)"</li>' +
         '<li><b>นักเรียน</b> ส่งไฟล์ PDF ให้ครูทาง Google Classroom, LINE หรือแฟลชไดรฟ์</li>' +
         '<li><b>ครู</b> กด "นำเข้าไฟล์งานนักเรียน" เลือกได้หลายไฟล์พร้อมกัน ถ้านักเรียนส่งใหม่ ระบบจะอัปเดตคนเดิมและเก็บคะแนนที่ครูให้ไว้</li></ol>' + head + '</section>';
     }
@@ -397,7 +415,7 @@
   function body() {
     return '<header class="lesson-head"><div class="lesson-head__no" aria-hidden="true">' + icon('users') + '</div><div class="lesson-head__text"><h1 class="lesson-head__title">หน้าสำหรับครู</h1>' +
       '<p class="lesson-head__lead">' + esc(me.name) + ' · ติดตามและตรวจงานนักเรียน ดูเฉลย และเตรียมการสอน</p></div><button class="btn btn--ghost t-lock" data-t="lock">' + icon('lock') + 'ออกจากระบบ</button></header>' +
-      Wd.tabs('teacher', [{ id: 'class', name: 'ห้องเรียน', icon: 'users' }, { id: 'items', name: 'ข้อที่พลาดบ่อย', icon: 'search' }, { id: 'keys', name: 'เฉลย', icon: 'check' },
+      Wd.tabs('teacher', [{ id: 'teach', name: 'สอนในห้อง', icon: 'play' }, { id: 'class', name: 'ห้องเรียน', icon: 'users' }, { id: 'items', name: 'ข้อที่พลาดบ่อย', icon: 'search' }, { id: 'keys', name: 'เฉลย', icon: 'check' },
         { id: 'plan', name: 'แผนการสอน', icon: 'scroll' }, { id: 'verify', name: 'ตรวจสอบเนื้อหา', icon: 'shield' }, { id: 'tools', name: 'เครื่องมือ', icon: 'edit' }], tab) +
       '<div class="stack t-view">' + VIEWS[tab]() + '</div>';
   }
@@ -439,6 +457,11 @@
       root.addEventListener('click', function (e) {
         var t = e.target.closest('[data-tabs="teacher"] [data-tab]');
         if (t) { tab = t.dataset.tab; paint(root); return; }
+        var dk = e.target.closest('[data-t-deck]');
+        if (dk) {
+          AY.classroom.open(dk.dataset.tDeck, { names: Object.keys(T.students).map(function (k) { return String(T.students[k].state.player.name || ''); }).filter(Boolean), tools: T.tools, save: save });
+          return;
+        }
         var st = e.target.closest('[data-t-student]');
         if (st) { openStudent(st.dataset.tStudent, root); return; }
         var b = e.target.closest('[data-t]'); if (!b) return;

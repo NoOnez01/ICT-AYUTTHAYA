@@ -1,7 +1,7 @@
 /* =========================================================
    WIDGETS — Component ที่ใช้ร่วมกันหลายหน้า
    Quiz, Mission panel, Lesson header/footer, Story player,
-   Zoom viewer, 3D turntable, Before/After slider
+   Zoom viewer, 3D viewer, Before/After slider
    ========================================================= */
 (function (AY) {
   'use strict';
@@ -275,32 +275,65 @@
     return k ? '<p class="photo-credit">' + icon('eye') + '<span>' + esc(AY.IMG[k].caption) + ' · <small>' + esc(AY.media.credit(k)) + '</small></span></p>' : '';
   };
 
-  /* ---------------- 3D turntable (จำลองด้วย CSS 3D) ---------------- */
-  W.turntable = function (spriteSvg) {
-    var planes = [0, 45, 90, 135].map(function (a) {
-      return '<div class="tt__plane" style="transform:rotateY(' + a + 'deg)">' + spriteSvg + '</div>';
-    }).join('');
-    return '<div class="tt" data-tt><div class="tt__stage"><div class="tt__obj">' + planes + '</div><div class="tt__floor"></div></div>' +
-      '<div class="tt__tools"><button class="btn btn--sm btn--ghost" data-tt="auto">' + icon('rotate') + ' หมุนอัตโนมัติ</button>' +
-      '<input type="range" min="0" max="360" value="20" data-tt="angle" aria-label="มุมหมุน"></div>' +
-      '<p class="zoomer__hint">ลากซ้าย–ขวาเพื่อหมุนโมเดล (โมเดลจำลองจากภาพวาด)</p></div>';
+  /* ---------------- โมเดล 3 มิติ (วาดโดย AY.model3d) ---------------- */
+  function spinTools(zoom) {
+    return '<div class="tt__tools"><button class="btn btn--sm btn--ghost" data-tt="auto">' + icon('rotate') + '<span>หมุนอัตโนมัติ</span></button>' +
+      '<input type="range" min="0" max="360" value="20" data-tt="angle" aria-label="มุมหมุน">' +
+      (zoom ? '<button class="iconbtn" data-tt="in" aria-label="ซูมเข้า">' + icon('zoomin') + '</button><button class="iconbtn" data-tt="out" aria-label="ซูมออก">' + icon('zoomout') + '</button><button class="iconbtn" data-tt="reset" aria-label="รีเซ็ตมุมมอง">' + icon('reset') + '</button>' : '') + '</div>';
+  }
+  W.model3d = function (name) {
+    return '<div class="tt" data-tt-box><canvas class="tt__canvas" tabindex="0" role="img" aria-label="โมเดล 3 มิติ ' + esc(name) + ' ใช้ปุ่มลูกศรเพื่อหมุน"></canvas>' + spinTools(true) +
+      '<p class="zoomer__hint">ลากเพื่อหมุนได้ทุกทิศ · เลื่อนล้อเมาส์หรือใช้สองนิ้วเพื่อซูม · แบบจำลองเชิงสันนิษฐาน</p></div>';
   };
-  W.bindTurntable = function (root) {
-    var el = root.querySelector('[data-tt]'); if (!el) return function () {};
-    var obj = el.querySelector('.tt__obj'), range = el.querySelector('[data-tt="angle"]');
-    var ang = 20, auto = false, raf = null, dragX = null;
-    function apply() { obj.style.transform = 'rotateX(-8deg) rotateY(' + ang + 'deg)'; range.value = ((ang % 360) + 360) % 360; }
-    function loop() { if (!auto) return; ang += 0.6; apply(); raf = requestAnimationFrame(loop); }
+  W.bindModel3d = function (root, shape) {
+    var el = root.querySelector('[data-tt-box]'), cv = el.querySelector('canvas'), range = el.querySelector('[data-tt="angle"]'), auto = el.querySelector('[data-tt="auto"]');
+    var m = AY.model3d.mount(cv, shape, function (api) { range.value = api.angle(); auto.lastChild.textContent = api.isAuto() ? 'หยุดหมุน' : 'หมุนอัตโนมัติ'; });
+    var ps = {}, dist = 0;
     el.addEventListener('click', function (e) {
-      if (e.target.closest('[data-tt="auto"]')) { auto = !auto; if (auto) loop(); else cancelAnimationFrame(raf); }
+      var b = e.target.closest('button[data-tt]'); if (!b) return;
+      var a = b.dataset.tt;
+      if (a === 'auto') m.auto(!m.isAuto()); else if (a === 'in') m.zoom(1.25); else if (a === 'out') m.zoom(0.8); else m.reset();
     });
-    range.addEventListener('input', function () { ang = +range.value; auto = false; apply(); });
-    var stage = el.querySelector('.tt__stage');
-    stage.addEventListener('pointerdown', function (e) { dragX = e.clientX; stage.setPointerCapture(e.pointerId); auto = false; });
+    range.addEventListener('input', function () { m.setAngle(+range.value); });
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); m.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); }, { passive: false });
+    cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); ps[e.pointerId] = [e.clientX, e.clientY]; dist = 0; });
+    cv.addEventListener('pointermove', function (e) {
+      var o = ps[e.pointerId]; if (!o) return;
+      var n = ps[e.pointerId] = [e.clientX, e.clientY], k = Object.keys(ps);
+      if (k.length === 2) {
+        var d = Math.hypot(ps[k[0]][0] - ps[k[1]][0], ps[k[0]][1] - ps[k[1]][1]);
+        if (dist) m.zoom(d / dist); dist = d;
+      } else m.turn((n[0] - o[0]) * 0.01, (n[1] - o[1]) * 0.008);
+    });
+    function up(e) { delete ps[e.pointerId]; dist = 0; }
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('keydown', function (e) {
+      var d = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+      if (d) { e.preventDefault(); m.turn(d[0], d[1]); } else if (e.key === '+' || e.key === '=') m.zoom(1.2); else if (e.key === '-') m.zoom(1 / 1.2);
+    });
+    return m.destroy;
+  };
+
+  /* ---------------- แผ่นจัดแสดงหมุนได้: หน้าเป็นภาพ หลังเป็นป้ายข้อมูล ---------------- */
+  W.panel3d = function (front, e) {
+    return '<div class="tt" data-tt-box><div class="tt__stage"><div class="p3d"><div class="p3d__f">' + front + '</div>' +
+      '<div class="p3d__b"><b>' + esc(e.name) + '</b><small>' + esc(e.period) + '</small><p>' + esc(e.meaning) + '</p></div><i class="p3d__l"></i><i class="p3d__r"></i></div></div>' + spinTools(false) +
+      '<p class="zoomer__hint">ลากซ้าย–ขวาเพื่อหมุนดูด้านหน้าและป้ายข้อมูลด้านหลัง</p></div>';
+  };
+  W.bindPanel3d = function (root) {
+    var el = root.querySelector('[data-tt-box]'), obj = el.querySelector('.p3d'), range = el.querySelector('[data-tt="angle"]'), stage = el.querySelector('.tt__stage'), btn = el.querySelector('[data-tt="auto"]');
+    var ang = 20, auto = false, raf = null, dragX = null;
+    function apply() { obj.style.transform = 'rotateX(-6deg) rotateY(' + ang + 'deg)'; range.value = ((ang % 360) + 360) % 360; }
+    function loop() { if (!auto) return; ang += 0.6; apply(); raf = requestAnimationFrame(loop); }
+    function setAuto(on) { auto = on; cancelAnimationFrame(raf); btn.lastChild.textContent = on ? 'หยุดหมุน' : 'หมุนอัตโนมัติ'; if (on) loop(); }
+    btn.addEventListener('click', function () { setAuto(!auto); });
+    range.addEventListener('input', function () { setAuto(false); ang = +range.value; apply(); });
+    stage.addEventListener('pointerdown', function (e) { dragX = e.clientX; stage.setPointerCapture(e.pointerId); setAuto(false); });
     stage.addEventListener('pointermove', function (e) { if (dragX == null) return; ang += (e.clientX - dragX) * 0.6; dragX = e.clientX; apply(); });
     stage.addEventListener('pointerup', function () { dragX = null; });
+    stage.addEventListener('pointercancel', function () { dragX = null; });
     apply();
-    return function () { auto = false; cancelAnimationFrame(raf); };
+    return function () { setAuto(false); };
   };
 
   /* ---------------- Before / After slider ---------------- */

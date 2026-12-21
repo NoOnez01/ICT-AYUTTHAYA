@@ -213,6 +213,9 @@
     if (sim.step === 5) playVoyage(root);
   }
 
+  /* ให้โหมดสอนในห้องคำนวณผลการค้าด้วยสูตรเดียวกับเกม */
+  AY.trade = { CAPITAL: CAPITAL, simulate: function (s) { var keep = sim; sim = s; try { return simulate(); } finally { sim = keep; } } };
+
   AY.pages.economy = {
     title: 'เศรษฐกิจและการค้า',
     render: function () {

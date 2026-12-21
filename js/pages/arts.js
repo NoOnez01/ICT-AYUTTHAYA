@@ -41,7 +41,7 @@
     var e = C.exhibits.find(function (x) { return x.id === id; });
     AY.game.mark('exhibit:' + id, 10);
     var views = [{ id: 'img', name: 'ภาพ / ซูม', icon: 'zoomin' }];
-    if (e.turntable || e.model) views.push({ id: '3d', name: 'หมุนโมเดล 3D', icon: 'cube' });
+    views.push({ id: '3d', name: e.shape || e.model ? 'หมุนโมเดล 3D' : 'หมุนแผ่นจัดแสดง', icon: 'cube' });
     if (e.ruin) views.push({ id: 'ba', name: 'ก่อน–หลัง', icon: 'compare' });
     var cleanupTT = null;
 
@@ -50,7 +50,7 @@
       if (v === 'img') return Wd.zoomer(AY.media.or(imgs, AY.art.portrait(e.art, {}, e.name), { caption: false, fit: 'contain', eager: true }));
       if (v === '3d') {
         if (e.model) return '<model-viewer src="' + esc(e.model) + '" camera-controls auto-rotate style="width:100%;height:360px" alt="' + esc(e.name) + '"></model-viewer>';
-        return Wd.turntable(AY.art.portrait(e.art, { transparent: true }, e.name));
+        return e.shape ? Wd.model3d(e.name) : Wd.panel3d(AY.media.or(imgs, AY.art.portrait(e.art, {}, e.name), { caption: false, eager: true }), e);
       }
       if (v === 'ba') return Wd.beforeAfter(AY.art.portrait(e.art, {}, 'อดีต'), AY.media.or(imgs, AY.art.portrait(e.art, { ruin: true }, 'ปัจจุบัน'), { caption: false }), hasPhoto);
       return '';
@@ -68,7 +68,7 @@
           (e.restore ? '<h3>' + icon('reset') + 'การอนุรักษ์และบูรณะ</h3><p>' + esc(e.restore) + '</p>' : '') +
           Wd.verify(e.verify) +
           Wd.credit(imgs) +
-          '<p class="muted small">' + (hasPhoto ? 'โมเดล 3 มิติและภาพ "อดีต" เป็นภาพวาดจำลองจากภาพถ่าย' : 'ภาพเป็นภาพวาดประกอบเพื่อการเรียนรู้') + ' · ชมของจริงได้ที่อุทยานประวัติศาสตร์พระนครศรีอยุธยาและพิพิธภัณฑสถานแห่งชาติ</p>' +
+          '<p class="muted small">' + (e.shape ? 'โมเดล 3 มิติเป็นแบบจำลองเชิงสันนิษฐาน สัดส่วนโดยประมาณ' : hasPhoto ? 'ภาพถ่ายและภาพร่วมสมัยจาก Wikimedia Commons' : 'ภาพเป็นภาพวาดประกอบเพื่อการเรียนรู้') + ' · ชมของจริงได้ที่อุทยานประวัติศาสตร์พระนครศรีอยุธยาและพิพิธภัณฑสถานแห่งชาติ</p>' +
         '</div></div>',
       onMount: function (api) {
         Wd.bindZoomer(api.el);
@@ -86,7 +86,7 @@
               sc.src = 'https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js';
               document.head.appendChild(sc);
             }
-            cleanupTT = Wd.bindTurntable(api.el);
+            if (!e.model) cleanupTT = e.shape ? Wd.bindModel3d(api.el, e.shape) : Wd.bindPanel3d(api.el);
           }
           if (t.dataset.tab === 'ba') Wd.bindBeforeAfter(api.el);
         });

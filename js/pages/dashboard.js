@@ -67,9 +67,9 @@
           (s.reflections.society ? '<div class="reflect-saved"><h3>' + icon('edit') + ' คำตอบ "ถ้าฉันเกิดในสมัยอยุธยา"</h3><blockquote>' + esc(s.reflections.society.text) + '</blockquote></div>' : '') +
         '</section>' +
 
-        '<section class="card">' + AY.widgets.section('ส่งงานครู', 'รวมความคืบหน้า คะแนน คำตอบ และ Mind Map ไว้ในไฟล์เดียว') +
+        '<section class="card">' + AY.widgets.section('Digital Portfolio · ส่งงานครู', 'รวมความคืบหน้า คะแนน คำตอบ รายงานนักสืบ และ Mind Map ไว้ในไฟล์เดียว') +
           '<div class="btnrow">' +
-            '<button class="btn btn--gold" data-dash="pdf">' + icon('scroll') + 'ส่งออกเป็น PDF</button>' +
+            '<button class="btn btn--gold" data-dash="pdf">' + icon('scroll') + 'ส่งออก Digital Portfolio (PDF)</button>' +
             '<button class="btn btn--ghost" data-dash="export">' + icon('save') + 'บันทึกไฟล์สำรอง (.json)</button>' +
           '</div>' +
           '<p class="muted small">ส่งไฟล์ PDF ให้ครูได้เลย ครูเปิดอ่าน พิมพ์ หรือนำเข้าหน้าครูได้จากไฟล์เดียวกัน ไฟล์ไม่มีเสียงที่อัดไว้ ถ้ามีเสียงคำตอบให้ดาวน์โหลดจากคลังเสียงแล้วส่งแยก</p>' +

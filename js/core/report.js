@@ -128,7 +128,7 @@
     // หัวรายงาน
     g.fillStyle = LACQ; g.fillRect(0, 0, W, 118); g.fillStyle = GOLD; g.fillRect(0, 118, W, 3);
     d.y = 22;
-    d.text('รายงานผลการเรียนรู้', { size: 11, color: '#E6C77E', weight: 600 });
+    d.text('DIGITAL PORTFOLIO  ·  รายงานผลการเรียนรู้', { size: 11, color: '#E6C77E', weight: 600 });
     d.text('AYUTTHAYA – เปิดประตูสู่อาณาจักรอยุธยา', { size: 19, color: '#FBF7EE', display: true });
     d.y += 2;
     d.text(who, { size: 12.5, color: '#FFFFFF', weight: 600 });
@@ -268,7 +268,7 @@
     blob: function () {
       return fonts().then(function () {
         var s = AY.store.get();
-        return pdf(build(s), 'รายงานผลการเรียนรู้ ' + s.player.name, AY.store.exportJSON());
+        return pdf(build(s), 'Digital Portfolio ' + s.player.name, AY.store.exportJSON());
       });
     },
     /** ดึงข้อมูลความคืบหน้าจาก PDF (รับข้อความแบบ 1 ไบต์ต่อ 1 ตัวอักษร) */

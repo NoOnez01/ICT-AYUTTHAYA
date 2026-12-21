@@ -74,6 +74,8 @@
     return L.find(function (l) { return !AY.game.isDone(l.id) && !AY.game.isLocked(l.id); }) || L[L.length - 1];
   }
 
+  AY.art.ancientMap = ancientMap; // ใช้ซ้ำในโหมดสอนในห้อง
+
   AY.pages.home = {
     title: 'หน้าแรก',
     render: function () {
@@ -97,12 +99,12 @@
         '</section>' +
 
         '<section class="page home-map" id="homeMap">' +
-          AY.widgets.section('แผนที่อาณาจักร: เลือกจุดสำรวจ', 'กดจุดสีทองบนแผนที่เพื่อดูข้อมูลเบื้องต้นของแต่ละหมวด แล้วเข้าสู่บทเรียน') +
+          AY.widgets.section('แผนที่อาณาจักร: เลือกจุดสำรวจ', 'กดจุดสีทองบนแผนที่ แต่ละจุดมีเนื้อหา ภาพ คลิปสั้น และ Timeline ของหมวดนั้น') +
           '<div class="home-map__frame">' + ancientMap() +
-            C.homeHotspots.map(function (h, i) {
+            C.homeHotspots.map(function (h) {
               var done = AY.game.isDone(h.id);
               return '<button class="map-spot ' + (done ? 'is-done' : '') + '" style="left:' + h.x + '%;top:' + h.y + '%" data-spot="' + h.id + '" aria-label="จุดสำรวจ: ' + esc(h.label) + '">' +
-                '<span class="map-spot__dot">' + (done ? icon('check') : (i + 1)) + '</span><span class="map-spot__label">' + esc(h.label) + '</span></button>';
+                '<span class="map-spot__dot">' + icon(C.lessons.find(function (l) { return l.id === h.id; }).icon) + (done ? '<i class="map-spot__ok">' + icon('check') + '</i>' : '') + '</span><span class="map-spot__label">' + esc(h.label) + '</span></button>';
             }).join('') +
           '</div>' +
           (AY.media.pick(AY.MEDIA.homeMap) ? '<div class="btnrow btnrow--center"><button class="btn btn--ghost" data-act="realmap">' + icon('scroll') + 'เทียบกับแผนที่จริงที่ชาวฝรั่งเศสวาดในสมัยอยุธยา</button></div>' : '') +
@@ -168,17 +170,28 @@
     var l = C.lessons.find(function (x) { return x.id === id; });
     var lock = AY.game.lockReason(id), pct = AY.game.lessonPct(id);
     AY.game.mark('spot:' + id, 5);
+    var t = C.homeTopics[id];
+    var svg = AY.art.scene({ politics: 'reform', society: 'society', economy: 'trade', foreign: 'ships', arts: 'chaiwat' }[id], h.label);
+    var arts = t.clip.map(function (c) { return AY.media.or([c.img, c.alt], svg, { caption: false }); });
     ui.modal({
-      title: h.label, size: 'md',
+      title: h.label, size: 'lg',
       html: '<div class="spot-pop">' +
-        '<div class="spot-pop__art">' + AY.media.or(AY.MEDIA.homeSpots[id], AY.art.scene({ politics: 'reform', society: 'society', economy: 'trade', foreign: 'ships', arts: 'chaiwat' }[id], h.label)) + '</div>' +
-        '<p>' + esc(h.teaser) + '</p>' +
+        '<div class="spot-pop__grid">' +
+          '<div><div class="spot-pop__art">' + AY.media.or(AY.MEDIA.homeSpots[id], svg, { eager: true }) + '</div>' +
+            '<h3 class="pop-h">' + icon('book') + 'เนื้อหา</h3><p>' + esc(h.teaser) + '</p>' +
+            '<ul class="dots">' + t.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>' +
+          '<div><h3 class="pop-h">' + icon('play') + 'คลิปสั้น</h3>' +
+            AY.widgets.storyPlayer({ id: 'home-' + id, art: svg, arts: arts, scenes: t.clip, video: t.video }) +
+            '<h3 class="pop-h">' + icon('clock') + 'Timeline</h3><ol class="mini-tl">' + t.line.map(function (r) {
+              return '<li><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span></li>'; }).join('') + '</ol></div>' +
+        '</div>' +
         AY.widgets.think(h.ask) +
         '<div class="spot-pop__meta"><span>' + icon(l.icon) + ' บทที่ ' + l.no + ' · ' + esc(l.tag) + '</span><span>ความคืบหน้า ' + pct + '%</span></div>' +
-        (lock ? '<p class="spot-pop__lock">' + icon('lock') + ' ล็อกอยู่: ' + esc(lock.text) + '</p>' +
+        (lock ? '<p class="spot-pop__lock">' + icon('lock') + ' บทเรียนเต็มยังล็อกอยู่: ' + esc(lock.text) + '</p>' +
           '<div class="btnrow btnrow--end"><a class="btn btn--gold" href="#/' + lock.need[0] + '" data-close>ไปทำบทที่ต้องผ่านก่อน</a></div>'
           : '<div class="btnrow btnrow--end"><a class="btn btn--gold" href="#/' + id + '" data-close>' + icon('book') + 'เข้าสู่บทเรียน</a></div>') +
-        '</div>'
+        '</div>',
+      onMount: function (api) { return AY.widgets.bindPlayer(api.el, t.clip); }
     });
   }
 })(window.AY);

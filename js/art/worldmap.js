@@ -74,7 +74,7 @@
     });
     // เส้นทาง
     countries.forEach(function (c) {
-      s += '<path class="wm-route" data-route="' + c.id + '" d="' + smooth(c.route) + '" style="--c:' + c.color + '"/>';
+      s += '<path class="wm-route' + (AY.store.get().marks['country:' + c.id] ? ' is-seen' : '') + '" data-route="' + c.id + '" d="' + smooth(c.route) + '" style="--c:' + c.color + '"/>';
     });
     // จุดประเทศ
     countries.forEach(function (c) {

@@ -29,6 +29,22 @@
   function children(id) { return map.nodes.filter(function (n) { return n.parent === id; }); }
   function descendants(id) { var out = []; children(id).forEach(function (c) { out.push(c); out = out.concat(descendants(c.id)); }); return out; }
 
+  /* ---------------- สายโซ่เหตุผล 5 ขั้น ---------------- */
+  var CHAIN = [['ทำเลที่ตั้ง', ['loc']], ['การเมืองมั่นคง', ['pol']], ['เศรษฐกิจและการค้า', ['eco']], ['ความสัมพันธ์ระหว่างประเทศ', ['for']], ['สังคมและวัฒนธรรม', ['soc', 'art']]];
+  function chainOn(i) {                            // มีเส้นเชื่อมระหว่างขั้น i กับ i+1 แล้วหรือยัง
+    var A = CHAIN[i][1], B = CHAIN[i + 1][1];
+    return map.links.some(function (l) {
+      var a = topicOf(node(l.a)), b = topicOf(node(l.b));
+      return (A.indexOf(a) >= 0 && B.indexOf(b) >= 0) || (A.indexOf(b) >= 0 && B.indexOf(a) >= 0);
+    });
+  }
+  function chainHtml() {
+    var n = [0, 1, 2, 3].filter(chainOn).length;
+    return '<ol class="mchain">' + CHAIN.map(function (c, i) {
+      return '<li><span>' + c[0] + '</span>' + (i < 4 ? '<i class="' + (chainOn(i) ? 'is-on' : '') + '">' + icon(chainOn(i) ? 'check' : 'right') + '</i>' : '') + '</li>';
+    }).join('') + '</ol><p class="mchain__n">' + (n === 4 ? 'เชื่อมสายโซ่เหตุผลครบแล้ว' : 'เชื่อมแล้ว ' + n + ' จาก 4 ช่วง กด "เชื่อมโยง" แล้วเลือกสองหัวข้อที่ส่งผลต่อกัน') + '</p>';
+  }
+
   /* ---------------- render canvas ---------------- */
   function edgesSvg() {
     var s = '';
@@ -54,6 +70,7 @@
     var cv = root.querySelector('.mm-canvas');
     cv.querySelector('svg').innerHTML = edgesSvg();
     cv.querySelector('.mm-nodes').innerHTML = nodesHtml();
+    root.querySelector('[data-chain]').innerHTML = chainHtml();
     updateToolbar(root);
   }
   function applyZoom(root) {
@@ -213,7 +230,7 @@
           '<div class="kpi"><small>Achievement</small><b>' + ach + '</b><span>/' + AY.game.ACH.length + '</span></div>' +
           '<div class="kpi"><small>ความคืบหน้า</small><b>' + AY.game.overallPct() + '%</b><span>ทั้งเล่ม</span></div></div>' +
         '<p class="congrats__title">' + icon('trophy') + ' ได้รับตำแหน่ง “ผู้เชี่ยวชาญประวัติศาสตร์อยุธยา”</p>' +
-        '<div class="btnrow btnrow--center"><a class="btn btn--gold" href="#/dashboard" data-close>' + icon('book') + 'ดูสมุดนักสำรวจ</a><button class="btn btn--ghost" data-pdf>' + icon('scroll') + 'ส่งออก PDF</button><button class="btn btn--ghost" data-close>กลับไปแก้ไข Mind Map</button></div></div>',
+        '<div class="btnrow btnrow--center"><a class="btn btn--gold" href="#/dashboard" data-close>' + icon('book') + 'ดูสมุดนักสำรวจ</a><button class="btn btn--ghost" data-pdf>' + icon('scroll') + 'Digital Portfolio (PDF)</button><button class="btn btn--ghost" data-close>กลับไปแก้ไข Mind Map</button></div></div>',
       onMount: function (api) { api.el.querySelector('[data-pdf]').addEventListener('click', function () { AY.report.save(); }); }
     });
   }
@@ -228,6 +245,7 @@
         Wd.lessonHead('final', 'ภารกิจสุดท้ายของนักสำรวจ: สร้างแผนผังความคิดที่อธิบายความรุ่งเรืองของอยุธยา โดยเชื่อมโยงความรู้จากทุกบทเข้าด้วยกัน') +
         '<section class="final-q card card--lacquer"><small>โจทย์</small><h2>“' + esc(QUESTION) + '”</h2>' +
           '<p>เพิ่มหัวข้อย่อยใต้ทั้ง 6 หัวข้อ แล้วใช้ปุ่ม "เชื่อมโยง" ลากเส้นระหว่างหัวข้อที่ส่งผลต่อกัน เช่น ทำเลที่ตั้ง → การค้า</p></section>' +
+        '<section class="card mchain-card">' + Wd.section('สายโซ่เหตุผล', 'แต่ละปัจจัยส่งผลต่อปัจจัยถัดไปอย่างไร ลองเชื่อมใน Mind Map ให้ครบ') + '<div data-chain aria-live="polite"></div></section>' +
         '<section class="mm card">' +
           '<div class="mm-toolbar" role="toolbar" aria-label="เครื่องมือ Mind Map">' +
             '<button class="btn btn--sm btn--ghost" data-mm="add">' + icon('plus') + 'เพิ่มหัวข้อย่อย</button>' +
@@ -254,7 +272,7 @@
               '<button class="btn btn--ghost" data-mm="save">' + icon('save') + 'บันทึกผลงาน</button>' +
               '<button class="btn btn--gold" data-mm="submit">' + icon('send') + 'ส่งผลงาน</button>' +
               '<button class="btn btn--ghost" data-mm="png">' + icon('download') + 'ดาวน์โหลด Mind Map</button>' +
-              '<button class="btn btn--ghost" data-mm="pdf">' + icon('scroll') + 'ส่งออกผลงานเป็น PDF</button>' +
+              '<button class="btn btn--ghost" data-mm="pdf">' + icon('scroll') + 'ส่งเป็น Digital Portfolio (PDF)</button>' +
               '<button class="btn btn--ghost" data-mm="fb" ' + (f.feedback ? '' : 'disabled') + '>' + icon('trophy') + 'ดูคะแนนและ Feedback</button>' +
             '</div><p class="muted small" data-dirty></p>' +
             (f.submitted ? '<p class="saved">' + icon('check') + ' ส่งผลงานแล้ว คะแนนล่าสุด ' + f.score + '/100</p>' : '') +
