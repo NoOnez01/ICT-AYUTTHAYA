@@ -10,6 +10,38 @@
     return '<label class="switch"><input type="checkbox" data-setting="' + key + '" ' + (on ? 'checked' : '') + '><span class="switch__ui" aria-hidden="true"></span><span><b>' + label + '</b><small>' + desc + '</small></span></label>';
   }
 
+  /* ---------------- ห้องเรียนออนไลน์ ---------------- */
+  var joinNew = true;
+  var STATUS = { idle: ['clock', 'กำลังตรวจข้อมูล'], saving: ['clock', 'กำลังบันทึก…'], saved: ['check', 'บันทึกออนไลน์แล้ว'], offline: ['help', 'ยังไม่ได้ส่ง (ออฟไลน์) จะส่งให้เองเมื่อต่ออินเทอร์เน็ต'], conflict: ['help', 'รอเลือกงานที่จะใช้'] };
+  function cloudCard() {
+    var L = AY.cloud.link();
+    if (!L) {
+      return AY.widgets.section('ห้องเรียนออนไลน์', 'ส่งงานให้ครูอัตโนมัติ และทำต่อได้ทุกเครื่อง') +
+        '<div class="cloud-mode" role="radiogroup" aria-label="ประเภทการเข้าห้อง">' +
+          '<button type="button" role="radio" aria-checked="' + joinNew + '" class="btn btn--sm ' + (joinNew ? 'btn--gold' : 'btn--ghost') + '" data-join-mode="new">เข้าครั้งแรก</button>' +
+          '<button type="button" role="radio" aria-checked="' + !joinNew + '" class="btn btn--sm ' + (joinNew ? 'btn--ghost' : 'btn--gold') + '" data-join-mode="back">เคยเข้าแล้ว / เปลี่ยนเครื่อง</button></div>' +
+        '<form class="cloud-join" data-cloud-join>' +
+          '<label class="field"><span>รหัสห้องจากครู</span><input name="code" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น K7M2QX" class="cloud-code"></label>' +
+          '<label class="field"><span>เลขที่</span><input name="no" required inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" autocomplete="off"></label>' +
+          (joinNew ? '<label class="field"><span>ชื่อเล่นหรือรหัสนักเรียน</span><input name="name" required maxlength="40" autocomplete="off" value="' + esc(AY.store.get().player.name) + '"></label>' : '') +
+          '<label class="field"><span>' + (joinNew ? 'ตั้ง PIN ตัวเลข 4–6 หลัก' : 'PIN ของฉัน') + '</span><input name="pin" type="password" required inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="' + (joinNew ? 'new-password' : 'current-password') + '"></label>' +
+          '<p class="t-err" role="alert"></p><button class="btn btn--gold">' + icon('send') + (joinNew ? 'เข้าห้องเรียน' : 'เข้าสู่ห้องเรียน') + '</button></form>' +
+        '<p class="muted small">ไม่ต้องใช้ชื่อจริงหรืออีเมล จำ PIN ไว้ใช้ตอนเปลี่ยนเครื่อง ถ้าลืม PIN ให้ครูรีเซ็ตให้ งานจะไม่หาย</p>';
+    }
+    var st = STATUS[AY.cloud.status()] || STATUS.idle, G = C.teacherGuide.rubric, g = L.grade || {};
+    var marks = Object.keys(G).filter(function (k) { return g[k] !== null && g[k] !== undefined && g[k] !== ''; });
+    return AY.widgets.section('ห้องเรียนออนไลน์', 'งานในหนังสือส่งถึงครูให้เองทุกครั้งที่ทำกิจกรรม') +
+      '<p class="cloud-who"><b>' + esc(L.room) + '</b> · เลขที่ ' + esc(L.no) + ' · ' + esc(L.name) + '</p>' +
+      '<p class="cloud-status cloud-status--' + esc(AY.cloud.status()) + '" role="status">' + icon(st[0]) + ' ' + st[1] + '</p>' +
+      (marks.length || L.comment ? '<div class="cloud-feedback"><h3>' + icon('edit') + ' จากครู</h3>' +
+        (marks.length ? '<ul class="dots">' + marks.map(function (k) { return '<li>' + esc(G[k].name) + ': <b>' + esc(Number(g[k])) + '</b> / ' + G[k].max + '</li>'; }).join('') + '</ul>' : '') +
+        (L.comment ? '<blockquote>' + esc(L.comment) + '</blockquote>' : '') + '</div>' : '') +
+      '<div class="btnrow"><button class="btn btn--ghost" data-cloud="sync">' + icon('reset') + 'บันทึกและอัปเดตตอนนี้</button>' +
+        '<button class="btn btn--ghost" data-cloud="leave">' + icon('lock') + 'ออกจากห้อง</button>' +
+        '<button class="btn btn--danger" data-cloud="wipe">' + icon('trash') + 'ออกและล้างงานในเครื่องนี้</button></div>' +
+      '<p class="muted small">ใช้เครื่องของโรงเรียนร่วมกับเพื่อน ให้กด "ออกและล้างงานในเครื่องนี้" เมื่อเลิกใช้ งานยังอยู่ในระบบออนไลน์ เข้าห้องอีกครั้งด้วยเลขที่และ PIN เดิม</p>';
+  }
+
   AY.pages.dashboard = {
     title: 'สมุดนักสำรวจ',
     render: function () {
@@ -19,15 +51,16 @@
       var L = C.lessons.filter(function (l) { return l.id !== 'home'; });
       var achN = Object.keys(s.achievements).length;
       return '<div class="page">' +
-        '<header class="lesson-head"><div class="lesson-head__no" aria-hidden="true">' + icon('book') + '</div><div class="lesson-head__text"><p class="lesson-head__tag">Interactive Dashboard</p><h1 class="lesson-head__title">สมุดนักสำรวจ</h1><p class="lesson-head__lead">บันทึกการเดินทาง ความคืบหน้า และรางวัลทั้งหมดของคุณ ข้อมูลบันทึกไว้ในเบราว์เซอร์ของเครื่องนี้</p></div></header>' +
+        '<header class="lesson-head"><div class="lesson-head__no" aria-hidden="true">' + icon('book') + '</div><div class="lesson-head__text"><p class="lesson-head__tag">Interactive Dashboard</p><h1 class="lesson-head__title">สมุดนักสำรวจ</h1><p class="lesson-head__lead">บันทึกการเดินทาง ความคืบหน้า และรางวัลทั้งหมดของคุณ ข้อมูลบันทึกไว้ในเบราว์เซอร์ของเครื่องนี้ และส่งถึงครูเมื่อเข้าห้องเรียนออนไลน์</p></div></header>' +
 
+        '<section class="card cloud-card" data-cloud-card>' + cloudCard() + '</section>' +
         '<section class="dash-top">' +
           '<div class="card card--lacquer profile">' +
             '<div class="ring-score ring-score--lg" style="--p:' + pct + '"><b>' + pct + '%</b><small>ทั้งเล่ม</small></div>' +
             '<div class="profile__info">' +
-              '<label class="field field--name"><span>ชื่อนักสำรวจ</span><input type="text" maxlength="40" value="' + esc(s.player.name) + '" placeholder="ใส่ชื่อของคุณ" data-name></label>' +
-              '<div class="field-pair"><label class="field"><span>ชั้น/ห้อง</span><input type="text" maxlength="12" value="' + esc(s.player.room) + '" placeholder="ม.2/1" data-player="room"></label>' +
-              '<label class="field"><span>เลขที่</span><input type="text" inputmode="numeric" maxlength="4" value="' + esc(s.player.no) + '" placeholder="12" data-player="no"></label></div>' +
+              '<label class="field field--name"><span>ชื่อนักสำรวจ</span><input type="text" maxlength="40" value="' + esc(s.player.name) + '" placeholder="ใส่ชื่อของคุณ" data-name' + (AY.cloud.link() ? ' readonly title="ใช้ชื่อที่ลงทะเบียนในห้องเรียนออนไลน์"' : '') + '></label>' +
+              '<div class="field-pair"><label class="field"><span>ชั้น/ห้อง</span><input type="text" maxlength="12" value="' + esc(s.player.room) + '" placeholder="ม.2/1" data-player="room"' + (AY.cloud.link() ? ' readonly' : '') + '></label>' +
+              '<label class="field"><span>เลขที่</span><input type="text" inputmode="numeric" maxlength="4" value="' + esc(s.player.no) + '" placeholder="12" data-player="no"' + (AY.cloud.link() ? ' readonly' : '') + '></label></div>' +
               '<p class="profile__lv">' + icon('star') + ' ระดับ ' + (lv.idx + 1) + ': <b>' + esc(lv.name) + '</b></p>' +
               '<div class="bar bar--gold"><span style="width:' + lv.pct + '%"></span></div>' +
               '<p class="small">' + ui.num(lv.xp) + ' XP' + (lv.next ? ' · อีก ' + ui.num(lv.next - lv.xp) + ' XP ถึงระดับถัดไป' : ' · ระดับสูงสุดแล้ว') + '</p>' +
@@ -100,6 +133,36 @@
       '</div>';
     },
     mount: function (root) {
+      function paintCloud() { var c = root.querySelector('[data-cloud-card]'); if (c && !c.contains(document.activeElement)) c.innerHTML = cloudCard(); }
+      var onCloud = function () { if (root.isConnected) paintCloud(); };
+      AY.bus.on('cloud', onCloud);
+      root.addEventListener('submit', function (e) {
+        if (!e.target.matches('[data-cloud-join]')) return;
+        e.preventDefault();
+        var f = e.target, d = {}, btn = f.querySelector('button');
+        ui.$$('input[name]', f).forEach(function (i) { d[i.name] = i.value.trim(); });
+        btn.disabled = true; f.querySelector('.t-err').textContent = '';
+        AY.cloud.join(d.code, d.no, d.name || '', d.pin, joinNew).then(function () {
+          ui.toast(icon('check') + ' เข้าห้องเรียนแล้ว งานจะส่งถึงครูให้เอง', 'info', 4000);
+          AY.game.snapshotLocks(); AY.router.refresh();
+        }).catch(function (x) { btn.disabled = false; f.querySelector('.t-err').textContent = x.message; });
+      });
+      root.addEventListener('click', function (e) {
+        var m = e.target.closest('[data-join-mode]');
+        if (m) { joinNew = m.dataset.joinMode === 'new'; root.querySelector('[data-cloud-card]').innerHTML = cloudCard(); return; }
+        var b = e.target.closest('[data-cloud]'); if (!b) return;
+        if (b.dataset.cloud === 'sync') { AY.cloud.sync().then(function () { ui.toast(icon('check') + ' ' + (AY.cloud.status() === 'saved' ? 'อัปเดตแล้ว' : 'ยังเชื่อมต่อไม่ได้ ลองใหม่ภายหลัง'), 'info'); paintCloud(); }); }
+        if (b.dataset.cloud === 'leave' || b.dataset.cloud === 'wipe') {
+          var wipe = b.dataset.cloud === 'wipe';
+          ui.confirm(wipe ? 'ออกและล้างงานในเครื่องนี้' : 'ออกจากห้องเรียน', wipe ? 'ระบบจะส่งงานล่าสุดก่อน แล้วล้างความคืบหน้าในเครื่องนี้ งานยังอยู่ในระบบออนไลน์' : 'เครื่องนี้จะหยุดส่งงานให้ครู ความคืบหน้ายังอยู่ในเครื่องนี้', 'ออก').then(function (y) {
+            if (!y) return;
+            AY.cloud.leave(wipe).then(function (saved) {
+              ui.toast(saved ? icon('check') + ' ออกจากห้องแล้ว' : 'ออกจากห้องแล้ว แต่งานล่าสุดยังส่งไม่ได้ (ออฟไลน์)', 'info', 5000);
+              AY.game.snapshotLocks(); AY.router.refresh();
+            });
+          });
+        }
+      });
       function renderLib() {
         AY.voice.list().then(function (items) {
           var box = root.querySelector('[data-voice-lib]'); if (!box) return;
@@ -180,7 +243,7 @@
           });
         }
       });
-      return function () { AY.bus.off('voice', onVoice); };
+      return function () { AY.bus.off('voice', onVoice); AY.bus.off('cloud', onCloud); };
     }
   };
 })(window.AY);

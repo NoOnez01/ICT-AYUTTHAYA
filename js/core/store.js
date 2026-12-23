@@ -108,6 +108,15 @@ window.AY = window.AY || {};
       Object.keys(out.quiz).forEach(function (k) { if (!isObj(out.quiz[k])) delete out.quiz[k]; });
       return out;
     },
+    /** แทนที่ความคืบหน้าทั้งหมดด้วยข้อมูลจากระบบออนไลน์ เก็บการตั้งค่าของเครื่องนี้ไว้ */
+    replace: function (data, after) {
+      var keep = state.settings, next = data === state ? state : merge(defaults(), JSON.parse(JSON.stringify(data)));
+      next.settings = keep;
+      if (after) after(next);
+      state = next;
+      persist();
+      emit('cloud');
+    },
     exportJSON: function () { return JSON.stringify(state, null, 2); },
     importJSON: function (text) {
       var data = JSON.parse(text);

@@ -1791,3 +1791,30 @@ code { font-size: .88em; background: var(--paper); padding: 1px 6px; border-radi
 .sl-tl__ev button { font-size: .76em; }
 .sl-tl__ev { padding-bottom: .9em; } .sl-tl__ev.is-low { padding-top: .9em; }
 .sl-tl__ev, .sl-tl__ev.is-low { grid-column: var(--i) / span 2; padding-left: .3em; padding-right: .3em; }
+
+/* ---------- ห้องเรียนออนไลน์ ---------- */
+.cloud-card { border-left: 4px solid var(--gold); }
+.cloud-mode { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.cloud-join { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.cloud-join .t-err, .cloud-join .btn { grid-column: 1 / -1; justify-self: start; }
+.cloud-code, .cloud-code-big { font-family: ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+.cloud-who { font-size: 1.1rem; margin: 4px 0; }
+.cloud-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px; background: var(--paper); border: 1px solid var(--line, #d9cdb4); margin: 4px 0; }
+.cloud-status--saved { border-color: #4f8a5b; color: #2f6a3b; }
+.cloud-status--offline, .cloud-status--conflict { border-color: var(--terra-d); color: var(--terra-d); }
+.cloud-feedback { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: var(--paper); }
+.cloud-pick { display: grid; gap: 10px; margin-top: 12px; }
+.cloud-pick .btn { justify-content: flex-start; text-align: left; height: auto; padding: 10px 14px; }
+.cloud-pick .btn span { display: flex; flex-direction: column; }
+.cloud-pick small { font-weight: 400; opacity: .85; }
+.cloud-rooms { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 10px; }
+.cloud-rooms li { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 10px 14px; border: 1px solid var(--line, #d9cdb4); border-radius: 12px; }
+.cloud-rooms li > div small { display: block; opacity: .8; }
+.cloud-rooms .btnrow { grid-column: 1 / -1; margin-top: 4px; }
+.cloud-code-big { font-size: 1.7rem; font-weight: 700; margin: 0; color: var(--lacquer, #7a1f1f); }
+.cloud-code-screen { font: 700 clamp(3rem, 12vw, 8rem)/1.1 ui-monospace, Consolas, monospace; letter-spacing: .14em; text-align: center; margin: 10px 0; }
+.cloud-steps { text-align: center; font-size: 1.15rem; }
+.cloud-newroom { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.cloud-login { max-width: 360px; }
+.t-live { display: block; font-size: .72rem; color: #2f6a3b; font-weight: 600; }
+.cloud-join .t-err:empty { display: none; }
