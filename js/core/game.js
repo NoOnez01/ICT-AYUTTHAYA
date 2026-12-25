@@ -177,7 +177,7 @@
       if (!tasks.length) return 0;
       var sum = 0;
       tasks.forEach(function (t) { sum += t.cur / t.target; });
-      return Math.round(sum / tasks.length * 100);
+      return Math.floor(sum / tasks.length * 100 + 1e-9); // ปัดลง: 100% เฉพาะเมื่อทำครบทุกภารกิจ
     },
 
     overallPct: function () {
@@ -281,4 +281,11 @@
 
   AY.game = game;
   game.snapshotLocks();
+  // ตรวจการผ่านบททุกครั้งที่ความคืบหน้าเปลี่ยน ไม่ว่าจะมาจากกิจกรรม การนำเข้าไฟล์ หรือห้องเรียนออนไลน์
+  var checkTimer = null;
+  S.subscribe(function (s, reason) {
+    if (reason === 'lesson' || reason === 'achievement' || reason === 'award' || reason === 'settings') return;
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(game.check, 30);
+  });
 })(window.AY);

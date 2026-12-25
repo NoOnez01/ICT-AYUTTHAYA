@@ -50,7 +50,17 @@
       '<div class="drawer__foot"><a class="btn btn--ghost btn--block" href="#/dashboard">' + icon('book') + 'สมุดนักสำรวจ</a><a class="btn btn--ghost btn--block" href="#/guide">' + icon('help') + 'วิธีใช้งาน</a><a class="btn btn--ghost btn--block" href="#/teacher">' + icon('users') + 'สำหรับครู</a></div>';
   }
 
+  /** อัปเดตส่วนที่ขึ้นกับการปลดล็อกบนหน้าปัจจุบัน (แผงภารกิจ ปุ่มบทถัดไป หน้าล็อก) โดยไม่ render หน้าใหม่ */
+  function refreshView() {
+    var view = document.getElementById('view'), id = view.dataset.page;
+    if (view.querySelector('.locked__why')) { if (!AY.game.isLocked(id)) AY.router.refresh(); return; }
+    AY.widgets.refreshMissions(view);
+    var foot = view.querySelector('.lesson-foot');
+    if (foot) { var tmp = document.createElement('div'); tmp.innerHTML = AY.widgets.lessonFoot(id); foot.replaceWith(tmp.firstChild); }
+  }
+
   function paintShell() {
+    refreshView();
     document.getElementById('topbar').innerHTML = topbar();
     document.getElementById('rail').innerHTML = rail();
     var d = document.getElementById('drawer');
