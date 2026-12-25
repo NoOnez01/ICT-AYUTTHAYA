@@ -1818,3 +1818,18 @@ code { font-size: .88em; background: var(--paper); padding: 1px 6px; border-radi
 .cloud-login { max-width: 360px; }
 .t-live { display: block; font-size: .72rem; color: #2f6a3b; font-weight: 600; }
 .cloud-join .t-err:empty { display: none; }
+
+/* ---------- หน้าเข้าสู่ระบบ ---------- */
+.login-page { padding-top: 24px; }
+.login { max-width: 520px; margin: 0 auto; }
+.login__head { text-align: center; margin-bottom: 10px; }
+.login__head h1 { margin: 4px 0 0; }
+.login .tabs { justify-content: center; }
+.login__panel { margin-top: 14px; }
+.login-form { display: grid; gap: 10px; margin: 10px 0; }
+.login-who { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 14px 0; text-align: left; }
+.login-who .ic { width: 36px; height: 36px; }
+.login-guest { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); text-align: center; }
+.login-guest small { display: block; margin-top: 6px; opacity: .8; }
+.chip-acc b { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+@media (max-width: 640px) { .chip-acc b { display: none; } }

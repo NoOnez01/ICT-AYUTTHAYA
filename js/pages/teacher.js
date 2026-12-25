@@ -3,14 +3,15 @@
    ห้องเรียน/ตรวจงาน, วิเคราะห์รายข้อ, เฉลย, แผนการสอน,
    ข้อมูลที่ควรตรวจสอบ, เครื่องมือครู
    ข้อมูลเก็บแยกจากความคืบหน้าของนักเรียน (key: ayutthaya-teacher-v1:<รหัสบัญชี>)
-   เข้าใช้ด้วยบัญชีครู (js/core/auth.js) ข้อมูลห้องเรียนแยกตามบัญชี
+   เข้าสู่ระบบด้วยบัญชีครูออนไลน์ (AY.cloud.teacher) ที่หน้า #/login ใช้ได้ทุกเครื่อง
+   งานนักเรียนในห้องเรียนออนไลน์มาจากฐานข้อมูล ส่วนรายการตรวจเนื้อหา เครื่องมือ และงานที่นำเข้าจากไฟล์เก็บในเครื่อง
    ========================================================= */
 (function (AY) {
   'use strict';
-  var ui = AY.ui, esc = ui.esc, icon = ui.icon, C = AY.content, Wd = AY.widgets, G = C.teacherGuide, auth = AY.auth;
+  var ui = AY.ui, esc = ui.esc, icon = ui.icon, C = AY.content, Wd = AY.widgets, G = C.teacherGuide, TA = AY.cloud.teacher;
   var KEY = 'ayutthaya-teacher-v1'; // คีย์เดี่ยวคือข้อมูลรุ่นเดิมที่ใช้ PIN
   var LESSONS = C.lessons.filter(function (l) { return l.id !== 'home'; });
-  var tab = 'teach', sort = 'no', gateMode = 'login';
+  var tab = 'teach', sort = 'no';
 
   /* ---------------- ที่เก็บข้อมูลครู ---------------- */
   function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
@@ -47,26 +48,24 @@
   var me = null, T = blank();
   /** ให้ข้อมูลในหน่วยความจำตรงกับบัญชีที่ล็อกอินอยู่เสมอ */
   function sync() {
-    var u = auth.current();
-    if ((u && u.id) !== (me && me.id)) { T = u ? load(u.id) : blank(); tab = 'teach'; CL = { rooms: [], since: null, at: null, err: '' }; }
-    me = u; return me;
+    var u = TA.get();
+    if ((u && u.user) !== (me && me.user)) { T = u ? load('cloud:' + u.user) : blank(); tab = 'teach'; CL = { rooms: [], since: null, at: null, err: '' }; }
+    me = u ? { user: u.user, name: u.name || u.user } : null; return me;
   }
   function save() {
     if (!me) return false;
     // งานจากห้องเรียนออนไลน์ไม่เก็บในเครื่อง โหลดใหม่จากระบบทุกครั้ง
     var keep = Object.assign({}, T, { students: {} });
     Object.keys(T.students).forEach(function (k) { if (!T.students[k].cloud) keep.students[k] = T.students[k]; });
-    try { localStorage.setItem(dataKey(me.id), JSON.stringify(keep)); return true; }
+    try { localStorage.setItem(dataKey('cloud:' + me.user), JSON.stringify(keep)); return true; }
     catch (e) { ui.toast('บันทึกไม่สำเร็จ พื้นที่ในเบราว์เซอร์เต็ม ให้สำรองข้อมูลแล้วลบนักเรียนบางคนออก', 'info', 5000); return false; }
   }
   /* ---------------- ห้องเรียนออนไลน์ (js/core/cloud.js) ---------------- */
   var CL = { rooms: [], since: null, at: null, err: '' }, pulling = false;
-  function tokKey() { return 'ay-cloud-t:' + (me && me.id); }
-  function ctok() { try { return sessionStorage.getItem(tokKey()); } catch (e) { return null; } }
-  function setTok(t) { try { if (t) sessionStorage.setItem(tokKey(), t); else sessionStorage.removeItem(tokKey()); } catch (e) { /* ignore */ } }
+  function ctok() { return TA.token(); }
   function call(name, args) {
     return AY.cloud.rpc(name, Object.assign({ p_token: ctok() }, args)).then(function (r) {
-      if (!r.ok && r.error === 'session') { setTok(null); dropCloud(); }
+      if (!r.ok && r.error === 'session') { dropCloud(); TA.expire(); }
       if (!r.ok) throw new Error(AY.cloud.message(r));
       return r;
     });
@@ -92,31 +91,10 @@
       return true;
     }).catch(function (e) { pulling = false; CL.err = e.message; return false; });
   }
-  /** ล็อกอินออนไลน์ให้เองเมื่อครูล็อกอินในเครื่องด้วยรหัสผ่านเดียวกัน */
-  function autoCloud(pass, root) {
-    if (!me || !T.cloud.user || ctok()) return;
-    AY.cloud.rpc('teacher_login', { p_user: T.cloud.user, p_pass: pass }).then(function (r) {
-      if (r.ok) { setTok(r.token); pull().then(function () { paint(root); }); }
-      else { CL.err = AY.cloud.message(r); paint(root); }
-    });
-  }
   function cloudCard() {
-    if (!T.cloud.user) {
-      return '<section class="card cloud-card">' + Wd.section('ห้องเรียนออนไลน์', 'งานนักเรียนส่งถึงครูเอง ไม่ต้องส่งไฟล์ และครูเปิดดูได้จากทุกเครื่อง') +
-        '<ol class="t-how"><li>เชื่อมบัญชีนี้กับระบบออนไลน์ แล้วสร้างห้อง จะได้ <b>รหัสห้อง 6 ตัว</b></li><li>นักเรียนเปิดสมุดนักสำรวจ ใส่รหัสห้อง เลขที่ ชื่อเล่นหรือรหัสนักเรียน และตั้ง PIN ของตัวเอง</li>' +
-        '<li>ความคืบหน้าและคำตอบจะขึ้นในตารางด้านล่างเอง คะแนนและความเห็นที่ครูให้ นักเรียนเห็นในสมุดนักสำรวจ</li></ol>' +
-        '<div class="btnrow"><button class="btn btn--gold" data-t="c-link" data-mode="register">' + icon('globe') + 'เชื่อมต่อระบบออนไลน์ (สร้างบัญชี)</button><button class="btn btn--ghost" data-t="c-link" data-mode="login">มีบัญชีออนไลน์แล้ว</button></div>' +
-        '<p class="muted small">ระบบเก็บเฉพาะชื่อเล่นหรือรหัส เลขที่ ความคืบหน้า คะแนน และคำตอบ ไม่เก็บอีเมลหรือชื่อจริง ข้อมูลอยู่บน Supabase (แผนฟรี) ฐานข้อมูลจะถูกพักถ้าไม่มีการใช้งานราว 1 สัปดาห์ และต้องเปิดใช้ใหม่ในหน้า Supabase</p></section>';
-    }
-    if (!ctok()) {
-      return '<section class="card cloud-card">' + Wd.section('ห้องเรียนออนไลน์', 'บัญชีออนไลน์: ' + esc(T.cloud.user)) +
-        (CL.err ? '<p class="t-err" role="alert">' + esc(CL.err) + '</p>' : '') +
-        '<form class="cloud-login" data-t-cloudlogin>' + input('pass', 'รหัสผ่านบัญชีออนไลน์', 'password', 'current-password') + ERR + '<button class="btn btn--gold">' + icon('globe') + 'เข้าสู่ระบบออนไลน์</button></form>' +
-        '<div class="btnrow"><button class="btn btn--sm btn--ghost" data-t="c-recover">ลืมรหัสผ่านออนไลน์</button><button class="btn btn--sm btn--ghost" data-t="c-unlink">เลิกเชื่อมบัญชีในเครื่องนี้</button></div></section>';
-    }
     var count = {};
     Object.keys(T.students).forEach(function (k) { var c = T.students[k].cloud; if (c) count[c.room] = (count[c.room] || 0) + 1; });
-    return '<section class="card cloud-card">' + Wd.section('ห้องเรียนออนไลน์', 'บัญชีออนไลน์: ' + esc(T.cloud.user) + (CL.at ? ' · อัปเดต ' + new Date(CL.at).toLocaleTimeString('th-TH') + ' (ทุก 20 วินาที)' : '')) +
+    return '<section class="card cloud-card">' + Wd.section('ห้องเรียนออนไลน์', 'นักเรียนเข้าห้องด้วยรหัสห้อง เลขที่ และ PIN งานขึ้นในตารางด้านล่างเอง' + (CL.at ? ' · อัปเดต ' + new Date(CL.at).toLocaleTimeString('th-TH') + ' (ทุก 20 วินาที)' : '')) +
       (CL.err ? '<p class="t-err" role="alert">' + esc(CL.err) + '</p>' : '') +
       (CL.rooms.length ? '<ul class="cloud-rooms">' + CL.rooms.map(function (r) {
         return '<li><div><b>' + esc(r.name) + '</b><small>' + (count[r.id] || 0) + ' คน · ' + (r.open ? 'เปิดรับนักเรียนใหม่' : 'ปิดรับนักเรียนใหม่') + '</small></div>' +
@@ -124,22 +102,12 @@
           '<div class="btnrow"><button class="btn btn--sm btn--ghost" data-t="c-show" data-room="' + esc(r.id) + '">' + icon('eye') + 'แสดงรหัสบนจอ</button>' +
           '<button class="btn btn--sm btn--ghost" data-t="c-open" data-room="' + esc(r.id) + '" data-open="' + (r.open ? '0' : '1') + '">' + icon('lock') + (r.open ? 'ปิดรับ' : 'เปิดรับ') + '</button>' +
           '<button class="btn btn--sm btn--danger" data-t="c-delroom" data-room="' + esc(r.id) + '">' + icon('trash') + 'ลบห้อง</button></div></li>';
-      }).join('') + '</ul>' : '<p class="muted">ยังไม่มีห้อง สร้างห้องแรกด้านล่าง</p>') +
+      }).join('') + '</ul>' : '<p class="muted">ยังไม่มีห้อง สร้างห้องแรกด้านล่าง แล้วให้นักเรียนใส่รหัสห้องที่หน้าเข้าสู่ระบบ</p>') +
       '<form class="cloud-newroom" data-t-newroom><label class="field field--inline"><span>ชื่อห้องใหม่</span><input name="room" maxlength="40" placeholder="ม.2/1" required></label><button class="btn btn--gold">' + icon('plus') + 'สร้างห้อง</button></form>' +
-      '<div class="btnrow"><button class="btn btn--sm btn--ghost" data-t="c-refresh">' + icon('reset') + 'อัปเดตตอนนี้</button><button class="btn btn--sm btn--ghost" data-t="c-logout">' + icon('lock') + 'ออกจากระบบออนไลน์</button>' +
-        '<button class="btn btn--sm btn--danger" data-t="c-delacc">' + icon('trash') + 'ลบบัญชีออนไลน์และข้อมูลทั้งหมด</button></div></section>';
+      '<div class="btnrow"><button class="btn btn--sm btn--ghost" data-t="c-refresh">' + icon('reset') + 'อัปเดตตอนนี้</button></div></section>';
   }
 
   function hash(s) { var h = 5381; s = 'ay:' + s; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
-
-  /* ข้อมูลห้องเรียนรุ่นเดิม (ก่อนมีบัญชี) ย้ายเข้าบัญชีใหม่ได้ด้วย PIN เดิม */
-  function legacy() {
-    try { var d = JSON.parse(localStorage.getItem(KEY)); return isObj(d) && (d.pin || Object.keys(d.students || {}).length) ? d : null; } catch (e) { return null; }
-  }
-  function claimLegacy(id) {
-    localStorage.setItem(dataKey(id), JSON.stringify(clean(legacy())));
-    localStorage.removeItem(KEY);
-  }
 
   /* ---------------- สรุปข้อมูลนักเรียน ---------------- */
   function num(v) { return v === null || v === undefined || isNaN(v) ? null : Number(v); }
@@ -316,13 +284,10 @@
         '<label class="btn btn--ghost">' + icon('save') + 'กู้คืนจากไฟล์<input type="file" accept=".json,application/json" data-t-restore hidden></label>' +
         '<button class="btn btn--danger" data-t="clear">' + icon('trash') + 'ลบนักเรียนทั้งหมด</button></div></section>' +
       '<section class="card">' + Wd.section('บัญชีครู', 'เข้าสู่ระบบเป็น ' + esc(me.name) + ' (' + esc(me.user) + ')') +
-        '<p>บัญชีในเครื่องนี้: ' + auth.list().map(function (a) { return esc(a.name); }).join(', ') + ' แต่ละบัญชีมีห้องเรียนของตัวเอง</p>' +
+        '<p>บัญชีนี้เป็นบัญชีออนไลน์ เข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่านเดียวกันได้ทุกเครื่อง ห้องและงานนักเรียนจะตามไปด้วย ปิดเบราว์เซอร์แล้วต้องเข้าสู่ระบบใหม่</p>' +
         '<div class="btnrow"><button class="btn btn--ghost" data-t="passwd">' + icon('lock') + 'เปลี่ยนรหัสผ่าน</button>' +
-        '<button class="btn btn--ghost" data-t="adduser">' + icon('plus') + 'เพิ่มบัญชีครู</button></div>' +
-        '<h3>ใช้บัญชีนี้กับทุกเครื่อง</h3>' +
-        '<p>ดาวน์โหลดไฟล์บัญชี แล้ววางทับ <code>assets/teacher-accounts.js</code> ในโฟลเดอร์หนังสือก่อนแจกนักเรียน ทุกเครื่องจะล็อกอินด้วยบัญชีนี้ และนักเรียนสมัครบัญชีครูเองไม่ได้</p>' +
-        '<div class="btnrow"><button class="btn btn--ghost" data-t="accfile">' + icon('download') + 'ดาวน์โหลดไฟล์บัญชีครู</button></div>' +
-        '<p class="muted small">ไฟล์มีรหัสผ่านแบบแปลงรูปแล้ว ไม่มีรหัสผ่านจริง แต่ควรใช้รหัสผ่านที่ไม่ซ้ำกับอีเมลหรือระบบอื่น การล็อกอินนี้ทำงานในเครื่องโดยไม่มีเซิร์ฟเวอร์ คนที่แก้ไฟล์โปรแกรมเป็นยังหาเฉลยได้ จึงไม่ควรเก็บข้อมูลลับไว้ที่นี่</p></section>';
+        '<button class="btn btn--danger" data-t="c-delacc">' + icon('trash') + 'ลบบัญชีและข้อมูลออนไลน์ทั้งหมด</button></div>' +
+        '<p class="muted small">ข้อมูลในแท็บ "ตรวจสอบเนื้อหา" รายชื่อและคะแนนทีมของโหมดสอนในห้อง และงานที่นำเข้าจากไฟล์ เก็บในเครื่องนี้เท่านั้น ใช้ "สำรองเป็นไฟล์" เพื่อย้ายไปเครื่องอื่น</p></section>';
   };
 
   /* ---------------- รายละเอียดนักเรียน + ให้คะแนน ---------------- */
@@ -447,52 +412,12 @@
     return '<label class="field"><span>' + label + '</span><input type="' + type + '" name="' + name + '" autocomplete="' + ac + '" autocapitalize="none" spellcheck="false" ' + (extra === undefined ? 'required' : extra) + '></label>';
   }
   function newPass() { return input('pass', 'รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)', 'password', 'new-password') + input('pass2', 'รหัสผ่านใหม่อีกครั้ง', 'password', 'new-password'); }
-  function registerFields() {
-    var old = legacy();
-    return '<label class="field"><span>ชื่อครู</span><input type="text" name="name" autocomplete="name" maxlength="60" required></label>' +
-      input('user', 'ชื่อผู้ใช้', 'text', 'username', 'maxlength="60" required') + newPass() +
-      (old && old.pin ? input('pin', 'PIN เดิม (เพื่อย้ายข้อมูลห้องเรียนเดิมเข้าบัญชีนี้)', 'password', 'off', 'inputmode="numeric" maxlength="8"') + '<p class="muted small">ถ้าลืม PIN ให้เว้นว่าง จะเริ่มห้องเรียนใหม่โดยไม่ลบข้อมูลเดิม</p>' : '');
-  }
   var ERR = '<p class="t-err" role="alert"></p>';
   function gate() {
-    var mode = auth.list().length ? (gateMode === 'recover' ? 'recover' : 'login') : 'register';
-    var V = {
-      login: ['เข้าสู่ระบบครู', 'ใส่ชื่อผู้ใช้และรหัสผ่านเพื่อเปิดงานนักเรียน เฉลย และแผนการสอน',
-        input('user', 'ชื่อผู้ใช้', 'text', 'username') + input('pass', 'รหัสผ่าน', 'password', 'current-password'), 'เข้าสู่ระบบ',
-        '<button class="btn btn--sm btn--ghost" data-t="forgot">ลืมรหัสผ่าน</button>'],
-      register: ['สร้างบัญชีครู', 'เครื่องนี้ยังไม่มีบัญชีครู สร้างบัญชีแรกเพื่อเริ่มใช้หน้าสำหรับครู', registerFields(), 'สร้างบัญชีและเข้าสู่ระบบ', ''],
-      recover: ['ตั้งรหัสผ่านใหม่', 'ใช้รหัสกู้คืนล่าสุดที่ได้ตอนสร้างบัญชีหรือเปลี่ยนรหัสผ่าน ข้อมูลห้องเรียนยังอยู่ครบ',
-        input('user', 'ชื่อผู้ใช้', 'text', 'username') + input('code', 'รหัสกู้คืน', 'text', 'off', 'placeholder="XXXX-XXXX-XXXX" required') + newPass(), 'ตั้งรหัสผ่านและเข้าสู่ระบบ',
-        '<button class="btn btn--sm btn--ghost" data-t="tologin">กลับไปเข้าสู่ระบบ</button><button class="btn btn--sm btn--ghost" data-t="wipe">ไม่มีรหัสกู้คืน</button>']
-    }[mode];
-    return '<section class="page-narrow locked"><div class="locked__gate" aria-hidden="true">' + icon('lock') + '</div><h1>' + V[0] + '</h1><p>' + V[1] + '</p>' +
-      '<form class="t-pin" data-t-auth="' + mode + '">' + V[2] + ERR + '<button class="btn btn--gold btn--block">' + V[3] + '</button></form>' +
-      '<div class="btnrow btnrow--center">' + V[4] + '</div></section>';
+    return '<section class="page-narrow locked"><div class="locked__gate" aria-hidden="true">' + icon('lock') + '</div><h1>เข้าสู่ระบบครู</h1>' +
+      '<p>ใช้บัญชีครูออนไลน์เพื่อเปิดห้องเรียน งานนักเรียน เฉลย และแผนการสอน</p>' +
+      '<div class="btnrow btnrow--center"><a class="btn btn--gold" href="#/login?as=teacher">' + icon('lock') + 'ไปหน้าเข้าสู่ระบบ</a></div></section>';
   }
-  function showCode(user, code) {
-    ui.modal({
-      title: 'เก็บรหัสกู้คืนไว้', size: 'sm',
-      html: '<p>ใช้ตั้งรหัสผ่านใหม่เมื่อลืม รหัสนี้แสดงครั้งเดียว และรหัสเก่า (ถ้ามี) ใช้ไม่ได้แล้ว</p><p class="t-code">' + code + '</p>' +
-        '<div class="btnrow btnrow--end"><button class="btn btn--ghost" data-codefile>' + icon('download') + 'บันทึกเป็นไฟล์</button><button class="btn btn--gold" data-close>จดไว้แล้ว</button></div>',
-      onMount: function (api) {
-        api.el.querySelector('[data-codefile]').addEventListener('click', function () {
-          ui.download('ayutthaya-recovery-code.txt', new Blob(['\uFEFFรหัสกู้คืนบัญชีครู หนังสือ AYUTTHAYA\r\nชื่อผู้ใช้: ' + user + '\r\nรหัสกู้คืน: ' + code + '\r\n'], { type: 'text/plain;charset=utf-8' }));
-        });
-      }
-    });
-  }
-  function register(d) {
-    var old = legacy(), pin = d.pin || '';
-    if (old && pin && hash(pin) !== old.pin) throw new Error('PIN เดิมไม่ถูกต้อง');
-    var r = auth.register(d);
-    if (old && (!old.pin || pin)) claimLegacy(r.acc.id);
-    return r;
-  }
-  var ACTIONS = {
-    login: function (d) { auth.login(d.user, d.pass); return d.pass; },
-    register: function (d) { var r = register(d); showCode(r.acc.user, r.code); },
-    recover: function (d) { var code = auth.recover(d.user, d.code, d.pass, d.pass2); showCode(auth.current().user, code); }
-  };
   function values(form) { var d = {}; ui.$$('input[name]', form).forEach(function (i) { d[i.name] = i.value; }); return d; }
   function formModal(title, html, ok, run) {
     ui.modal({
@@ -526,6 +451,9 @@
     render: function () { return ''; },
     mount: function (root) {
       paint(root);
+      if (!sync()) { setTimeout(function () { if (!TA.get() && root.isConnected) location.replace('#/login?as=teacher'); }, 0); }
+      var onAccount = function () { if (root.isConnected) { paint(root); if (sync()) pull().then(function (ok) { if (ok) paint(root); }); } };
+      AY.bus.on('account', onAccount);
       if (sync() && ctok()) pull().then(function (ok) { if (ok) paint(root); });
       var poll = setInterval(function () {
         if (!root.isConnected) { clearInterval(poll); return; }
@@ -536,16 +464,6 @@
         });
       }, 20000);
       root.addEventListener('submit', function (e) {
-        if (e.target.matches('[data-t-cloudlogin]')) {
-          e.preventDefault();
-          var pw = e.target.querySelector('[name="pass"]').value, er = e.target.querySelector('.t-err');
-          er.textContent = 'กำลังเชื่อมต่อ…';
-          AY.cloud.rpc('teacher_login', { p_user: T.cloud.user, p_pass: pw }).then(function (r) {
-            if (!r.ok) { er.textContent = AY.cloud.message(r); return; }
-            setTok(r.token); CL.err = ''; pull().then(function () { paint(root); });
-          });
-          return;
-        }
         if (e.target.matches('[data-t-newroom]')) {
           e.preventDefault();
           var nm = e.target.querySelector('[name="room"]').value;
@@ -553,12 +471,6 @@
             .then(function () { paint(root); }).catch(function (x) { ui.toast(esc(x.message), 'info', 5000); });
           return;
         }
-        if (!e.target.matches('[data-t-auth]')) return;
-        e.preventDefault();
-        var pass;
-        try { pass = ACTIONS[e.target.dataset.tAuth](values(e.target)); } catch (x) { e.target.querySelector('.t-err').textContent = x.message; return; }
-        gateMode = 'login'; paint(root);
-        if (typeof pass === 'string') autoCloud(pass, root);
       });
       root.addEventListener('change', function (e) {
         var d = e.target.dataset;
@@ -594,35 +506,8 @@
         if (st) { openStudent(st.dataset.tStudent, root); return; }
         var b = e.target.closest('[data-t]'); if (!b) return;
         switch (b.dataset.t) {
-          case 'lock': auth.logout(); gateMode = 'login'; paint(root); break;
-          case 'c-link':
-            var reg = b.dataset.mode === 'register';
-            formModal(reg ? 'สร้างบัญชีออนไลน์' : 'เชื่อมบัญชีออนไลน์ที่มีอยู่',
-              '<p class="small">' + (reg ? 'ใช้รหัสผ่านเดียวกับบัญชีในเครื่องนี้ได้ ระบบจะเข้าสู่ระบบออนไลน์ให้เองเมื่อครูล็อกอินในเครื่อง ไม่ต้องใช้อีเมล' : 'ใช้บัญชีที่สร้างจากเครื่องอื่น ห้องและงานนักเรียนจะแสดงในเครื่องนี้ด้วย') + '</p>' +
-              '<label class="field"><span>ชื่อผู้ใช้ออนไลน์</span><input name="user" required maxlength="60" autocomplete="username" autocapitalize="none" spellcheck="false" value="' + esc(me.user) + '"></label>' +
-              (reg ? newPass().replace('รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)', 'รหัสผ่าน (อย่างน้อย 8 ตัว)').replace('รหัสผ่านใหม่อีกครั้ง', 'รหัสผ่านอีกครั้ง') : input('pass', 'รหัสผ่าน', 'password', 'current-password')),
-              reg ? 'สร้างบัญชีออนไลน์' : 'เชื่อมต่อ', function (d) {
-                if (reg && d.pass.length < 8) throw new Error('รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร');
-                if (reg && d.pass !== d.pass2) throw new Error('รหัสผ่านสองช่องไม่ตรงกัน');
-                return AY.cloud.rpc(reg ? 'teacher_register' : 'teacher_login', reg ? { p_user: d.user, p_name: me.name, p_pass: d.pass } : { p_user: d.user, p_pass: d.pass }).then(function (r) {
-                  if (!r.ok) throw new Error(r.error === 'taken' ? 'ชื่อผู้ใช้นี้มีคนใช้แล้ว ลองชื่ออื่น' : AY.cloud.message(r));
-                  T.cloud.user = r.user; save(); setTok(r.token); CL.err = '';
-                  if (r.code) showCode(r.user, r.code.match(/.{4}/g).join('-'));
-                  return pull().then(function () { paint(root); });
-                });
-              }); break;
-          case 'c-recover':
-            formModal('ตั้งรหัสผ่านออนไลน์ใหม่', '<p class="small">ใช้รหัสกู้คืนที่ได้ตอนสร้างบัญชีออนไลน์ (คนละรหัสกับบัญชีในเครื่อง)</p>' + input('code', 'รหัสกู้คืนออนไลน์', 'text', 'off', 'placeholder="XXXX-XXXX-XXXX" required') + newPass(), 'ตั้งรหัสผ่าน', function (d) {
-              if (d.pass.length < 8 || d.pass !== d.pass2) throw new Error('รหัสผ่านต้องยาว 8 ตัวขึ้นไป และสองช่องต้องตรงกัน');
-              return AY.cloud.rpc('teacher_recover', { p_user: T.cloud.user, p_code: d.code, p_pass: d.pass }).then(function (r) {
-                if (!r.ok) throw new Error(r.error === 'credentials' ? 'รหัสกู้คืนไม่ถูกต้อง' : AY.cloud.message(r));
-                setTok(r.token); showCode(r.user, r.code.match(/.{4}/g).join('-')); return pull().then(function () { paint(root); });
-              });
-            }); break;
-          case 'c-unlink':
-            ui.confirm('เลิกเชื่อมบัญชีออนไลน์', 'เครื่องนี้จะไม่แสดงห้องเรียนออนไลน์อีก ข้อมูลในระบบออนไลน์ยังอยู่ เชื่อมใหม่ได้ด้วยชื่อผู้ใช้และรหัสผ่านเดิม', 'เลิกเชื่อม').then(function (y) { if (y) { T.cloud.user = ''; dropCloud(); save(); paint(root); } }); break;
+          case 'lock': TA.logout(); dropCloud(); location.hash = '#/login?as=teacher'; break;
           case 'c-refresh': pull().then(function () { paint(root); }); break;
-          case 'c-logout': AY.cloud.rpc('session_end', { p_token: ctok() }); setTok(null); dropCloud(); paint(root); break;
           case 'c-show':
             var rm = CL.rooms.find(function (x) { return x.id === b.dataset.room; });
             if (rm) ui.modal({ title: 'รหัสห้อง ' + esc(rm.name), size: 'lg', html: '<p class="cloud-code-screen">' + esc(rm.code) + '</p><p class="cloud-steps">เปิดหนังสือ › สมุดนักสำรวจ › ห้องเรียนออนไลน์ › "เข้าครั้งแรก"<br>ใส่รหัสห้อง เลขที่ ชื่อเล่นหรือรหัสนักเรียน แล้วตั้ง PIN 4–6 หลัก</p>' }); break;
@@ -634,8 +519,8 @@
               if (y) call('room_delete', { p_room: b.dataset.room }).then(pull).then(function () { paint(root); }).catch(function (x) { ui.toast(esc(x.message), 'info', 5000); });
             }); break;
           case 'c-delacc':
-            formModal('ลบบัญชีออนไลน์', '<p>ห้องทั้งหมด งาน คะแนน และความเห็นของนักเรียนทุกคนในระบบออนไลน์จะถูกลบถาวร ข้อมูลในเครื่องนี้ไม่ถูกลบ</p>' + input('pass', 'รหัสผ่านออนไลน์เพื่อยืนยัน', 'password', 'current-password'), 'ลบถาวร', function (d) {
-              return call('teacher_delete', { p_pass: d.pass }).then(function () { setTok(null); T.cloud.user = ''; dropCloud(); save(); paint(root); ui.toast(icon('check') + ' ลบบัญชีออนไลน์แล้ว', 'info'); });
+            formModal('ลบบัญชีครู', '<p>บัญชีนี้ พร้อมห้องทั้งหมด งาน คะแนน และความเห็นของนักเรียนทุกคนในระบบออนไลน์จะถูกลบถาวร ควรดาวน์โหลดคะแนน (CSV) ก่อน</p>' + input('pass', 'รหัสผ่านเพื่อยืนยัน', 'password', 'current-password'), 'ลบถาวร', function (d) {
+              return call('teacher_delete', { p_pass: d.pass }).then(function () { dropCloud(); TA.expire(); ui.toast(icon('check') + ' ลบบัญชีแล้ว', 'info'); });
             }); break;
           case 'csv': csv(); break;
           case 'print': window.print(); break;
@@ -646,26 +531,14 @@
           case 'clear':
             ui.confirm('ลบนักเรียนทั้งหมด', 'งาน คะแนน และความเห็นของนักเรียนทุกคนจะถูกลบจากเครื่องนี้ ควรสำรองไฟล์ไว้ก่อน', 'ลบทั้งหมด').then(function (y) { if (y) { T.students = {}; save(); paint(root); } }); break;
           case 'passwd':
-            formModal('เปลี่ยนรหัสผ่าน', input('old', 'รหัสผ่านเดิม', 'password', 'current-password') + newPass() + (ctok() ? '<p class="muted small">รหัสผ่านบัญชีออนไลน์จะเปลี่ยนตามด้วย ถ้ารหัสเดิมตรงกัน</p>' : ''), 'เปลี่ยนรหัสผ่าน', function (d) {
-              showCode(me.user, auth.change(d.old, d.pass, d.pass2));
-              if (ctok()) call('teacher_password', { p_old: d.old, p_pass: d.pass }).then(function () { ui.toast(icon('check') + ' เปลี่ยนรหัสผ่านออนไลน์ด้วยแล้ว', 'info'); }, function () { ui.toast('รหัสผ่านออนไลน์ไม่ได้เปลี่ยน (รหัสเดิมไม่ตรงกัน) ยังใช้รหัสออนไลน์เดิม', 'info', 6000); });
-            }); break;
-          case 'adduser':
-            formModal('เพิ่มบัญชีครู', registerFields(), 'สร้างบัญชี', function (d) { var r = register(d); paint(root); showCode(r.acc.user, r.code); }); break;
-          case 'accfile':
-            ui.download('teacher-accounts.js', new Blob([auth.exportFile()], { type: 'text/javascript;charset=utf-8' })); break;
-          case 'forgot': gateMode = 'recover'; paint(root); break;
-          case 'tologin': gateMode = 'login'; paint(root); break;
-          case 'wipe':
-            var name = root.querySelector('input[name="user"]').value, acc = auth.find(name), err = root.querySelector('.t-err');
-            if (!acc) { err.textContent = 'ใส่ชื่อผู้ใช้ที่ต้องการลบให้ถูกต้องก่อน'; break; }
-            if (auth.inFile(name)) { err.textContent = 'บัญชีนี้มากับไฟล์ assets/teacher-accounts.js ต้องแก้ที่ไฟล์นั้น'; break; }
-            ui.confirm('ลบบัญชีนี้', 'บัญชี ' + esc(acc.user) + ' พร้อมงานนักเรียน คะแนน และความเห็นในเครื่องนี้จะถูกลบ ถ้ามีไฟล์สำรอง จะสร้างบัญชีใหม่แล้วกู้คืนได้', 'ลบบัญชีและข้อมูล').then(function (y) {
-              if (!y) return;
-              localStorage.removeItem(dataKey(acc.id)); auth.remove(acc.id); gateMode = 'login'; paint(root);
+            formModal('เปลี่ยนรหัสผ่าน', input('old', 'รหัสผ่านเดิม', 'password', 'current-password') + newPass(), 'เปลี่ยนรหัสผ่าน', function (d) {
+              if (d.pass.length < 8) throw new Error('รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร');
+              if (d.pass !== d.pass2) throw new Error('รหัสผ่านสองช่องไม่ตรงกัน');
+              return call('teacher_password', { p_old: d.old, p_pass: d.pass }).then(function () { ui.toast(icon('check') + ' เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นที่เข้าสู่ระบบอยู่จะต้องเข้าใหม่', 'info', 4500); });
             }); break;
         }
       });
+      return function () { AY.bus.off('account', onAccount); clearInterval(poll); };
     }
   };
 })(window.AY);

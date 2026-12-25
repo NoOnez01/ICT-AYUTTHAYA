@@ -142,7 +142,42 @@
   }
   window.addEventListener('pagehide', function () { if (link && link.dirty) push(); });
 
+  /* ---------------- ครู: บัญชีออนไลน์บัญชีเดียว ใช้ได้ทุกเครื่อง ----------------
+     เก็บโทเคนใน sessionStorage: ปิดเบราว์เซอร์แล้วต้องเข้าสู่ระบบใหม่ ปลอดภัยกับเครื่องที่ใช้ร่วมกัน */
+  var TS = 'ay-teacher-session';
+  function readT() { try { var t = JSON.parse(sessionStorage.getItem(TS)); return t && t.token ? t : null; } catch (e) { return null; } }
+  var tsess = readT();
+  function setT(t) {
+    tsess = t;
+    try { if (t) sessionStorage.setItem(TS, JSON.stringify(t)); else sessionStorage.removeItem(TS); } catch (e) { /* ignore */ }
+    AY.bus.emit('account', t);
+  }
+  function need(r, msgs) { if (!r.ok) throw new Error((msgs && msgs[r.error]) || message(r)); return r; }
+  var teacher = {
+    get: function () { return tsess; },
+    token: function () { return tsess && tsess.token; },
+    login: function (user, pass) {
+      return rpc('teacher_login', { p_user: user, p_pass: pass }).then(function (r) { need(r); setT({ token: r.token, user: r.user, name: r.name }); return r; });
+    },
+    register: function (name, user, pass) {
+      user = String(user || '').trim().toLowerCase();
+      if (!/^[^\s<>"'&]{3,60}$/.test(user)) return Promise.reject(new Error('ชื่อผู้ใช้ต้องยาว 3–60 ตัว และไม่มีช่องว่าง'));
+      return rpc('teacher_register', { p_user: user, p_name: name, p_pass: pass }).then(function (r) {
+        need(r, { taken: 'ชื่อผู้ใช้นี้มีคนใช้แล้ว ลองชื่ออื่น' }); setT({ token: r.token, user: r.user, name: String(name || '').trim() || r.user }); return r;
+      });
+    },
+    recover: function (user, code, pass) {
+      return rpc('teacher_recover', { p_user: user, p_code: code, p_pass: pass }).then(function (r) {
+        need(r, { credentials: 'ชื่อผู้ใช้หรือรหัสกู้คืนไม่ถูกต้อง' }); setT({ token: r.token, user: r.user, name: r.name }); return r;
+      });
+    },
+    logout: function () { if (tsess) rpc('session_end', { p_token: tsess.token }); setT(null); },
+    /** โทเคนหมดอายุหรือถูกยกเลิก */
+    expire: function () { setT(null); }
+  };
+
   AY.cloud = {
+    teacher: teacher,
     rpc: rpc,
     message: message,
     status: function () { return status; },

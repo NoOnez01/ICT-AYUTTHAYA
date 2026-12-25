@@ -11,22 +11,13 @@
   }
 
   /* ---------------- ห้องเรียนออนไลน์ ---------------- */
-  var joinNew = true;
   var STATUS = { idle: ['clock', 'กำลังตรวจข้อมูล'], saving: ['clock', 'กำลังบันทึก…'], saved: ['check', 'บันทึกออนไลน์แล้ว'], offline: ['help', 'ยังไม่ได้ส่ง (ออฟไลน์) จะส่งให้เองเมื่อต่ออินเทอร์เน็ต'], conflict: ['help', 'รอเลือกงานที่จะใช้'] };
   function cloudCard() {
     var L = AY.cloud.link();
     if (!L) {
-      return AY.widgets.section('ห้องเรียนออนไลน์', 'ส่งงานให้ครูอัตโนมัติ และทำต่อได้ทุกเครื่อง') +
-        '<div class="cloud-mode" role="radiogroup" aria-label="ประเภทการเข้าห้อง">' +
-          '<button type="button" role="radio" aria-checked="' + joinNew + '" class="btn btn--sm ' + (joinNew ? 'btn--gold' : 'btn--ghost') + '" data-join-mode="new">เข้าครั้งแรก</button>' +
-          '<button type="button" role="radio" aria-checked="' + !joinNew + '" class="btn btn--sm ' + (joinNew ? 'btn--ghost' : 'btn--gold') + '" data-join-mode="back">เคยเข้าแล้ว / เปลี่ยนเครื่อง</button></div>' +
-        '<form class="cloud-join" data-cloud-join>' +
-          '<label class="field"><span>รหัสห้องจากครู</span><input name="code" required maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น K7M2QX" class="cloud-code"></label>' +
-          '<label class="field"><span>เลขที่</span><input name="no" required inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" autocomplete="off"></label>' +
-          (joinNew ? '<label class="field"><span>ชื่อเล่นหรือรหัสนักเรียน</span><input name="name" required maxlength="40" autocomplete="off" value="' + esc(AY.store.get().player.name) + '"></label>' : '') +
-          '<label class="field"><span>' + (joinNew ? 'ตั้ง PIN ตัวเลข 4–6 หลัก' : 'PIN ของฉัน') + '</span><input name="pin" type="password" required inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="' + (joinNew ? 'new-password' : 'current-password') + '"></label>' +
-          '<p class="t-err" role="alert"></p><button class="btn btn--gold">' + icon('send') + (joinNew ? 'เข้าห้องเรียน' : 'เข้าสู่ห้องเรียน') + '</button></form>' +
-        '<p class="muted small">ไม่ต้องใช้ชื่อจริงหรืออีเมล จำ PIN ไว้ใช้ตอนเปลี่ยนเครื่อง ถ้าลืม PIN ให้ครูรีเซ็ตให้ งานจะไม่หาย</p>';
+      return AY.widgets.section('ห้องเรียนออนไลน์', 'ตอนนี้ใช้แบบไม่เข้าระบบ งานเก็บในเครื่องนี้เท่านั้น') +
+        '<p>เข้าสู่ระบบด้วยรหัสห้องจากครู เลขที่ และ PIN เพื่อส่งงานให้ครูอัตโนมัติและทำต่อได้ทุกเครื่อง ความคืบหน้าในเครื่องนี้นำไปด้วยได้</p>' +
+        '<div class="btnrow"><a class="btn btn--gold" href="#/login?as=student&next=dashboard">' + icon('send') + 'เข้าสู่ระบบนักเรียน</a></div>';
     }
     var st = STATUS[AY.cloud.status()] || STATUS.idle, G = C.teacherGuide.rubric, g = L.grade || {};
     var marks = Object.keys(G).filter(function (k) { return g[k] !== null && g[k] !== undefined && g[k] !== ''; });
@@ -136,20 +127,7 @@
       function paintCloud() { var c = root.querySelector('[data-cloud-card]'); if (c && !c.contains(document.activeElement)) c.innerHTML = cloudCard(); }
       var onCloud = function () { if (root.isConnected) paintCloud(); };
       AY.bus.on('cloud', onCloud);
-      root.addEventListener('submit', function (e) {
-        if (!e.target.matches('[data-cloud-join]')) return;
-        e.preventDefault();
-        var f = e.target, d = {}, btn = f.querySelector('button');
-        ui.$$('input[name]', f).forEach(function (i) { d[i.name] = i.value.trim(); });
-        btn.disabled = true; f.querySelector('.t-err').textContent = '';
-        AY.cloud.join(d.code, d.no, d.name || '', d.pin, joinNew).then(function () {
-          ui.toast(icon('check') + ' เข้าห้องเรียนแล้ว งานจะส่งถึงครูให้เอง', 'info', 4000);
-          AY.game.snapshotLocks(); AY.router.refresh();
-        }).catch(function (x) { btn.disabled = false; f.querySelector('.t-err').textContent = x.message; });
-      });
       root.addEventListener('click', function (e) {
-        var m = e.target.closest('[data-join-mode]');
-        if (m) { joinNew = m.dataset.joinMode === 'new'; root.querySelector('[data-cloud-card]').innerHTML = cloudCard(); return; }
         var b = e.target.closest('[data-cloud]'); if (!b) return;
         if (b.dataset.cloud === 'sync') { AY.cloud.sync().then(function () { ui.toast(icon('check') + ' ' + (AY.cloud.status() === 'saved' ? 'อัปเดตแล้ว' : 'ยังเชื่อมต่อไม่ได้ ลองใหม่ภายหลัง'), 'info'); paintCloud(); }); }
         if (b.dataset.cloud === 'leave' || b.dataset.cloud === 'wipe') {
@@ -158,7 +136,7 @@
             if (!y) return;
             AY.cloud.leave(wipe).then(function (saved) {
               ui.toast(saved ? icon('check') + ' ออกจากห้องแล้ว' : 'ออกจากห้องแล้ว แต่งานล่าสุดยังส่งไม่ได้ (ออฟไลน์)', 'info', 5000);
-              AY.game.snapshotLocks(); AY.router.refresh();
+              AY.game.snapshotLocks(); AY.router.go('login');
             });
           });
         }

@@ -19,11 +19,20 @@
       '<div class="topbar__tools">' +
         '<a class="chip-stat" href="#/dashboard" title="ระดับ ' + esc(lv.name) + '">' + icon('star') + '<b>' + ui.num(s.xp) + '</b><span>XP</span><i class="chip-stat__bar"><i style="width:' + lv.pct + '%"></i></i></a>' +
         '<a class="chip-stat chip-stat--coin" href="#/dashboard" title="เหรียญพดด้วง">' + icon('coins') + '<b>' + ui.num(s.coins) + '</b></a>' +
+        account() +
         '<button class="iconbtn" data-shell="sound" aria-pressed="' + s.settings.sound + '" aria-label="' + (s.settings.sound ? 'ปิดเสียง' : 'เปิดเสียง') + '" title="' + (s.settings.sound ? 'ปิดเสียง' : 'เปิดเสียง') + '">' + icon(s.settings.sound ? 'sound' : 'mute') + '</button>' +
         '<button class="iconbtn ' + (s.settings.music ? 'is-on' : '') + '" data-shell="music" aria-pressed="' + s.settings.music + '" aria-label="ดนตรีบรรยากาศ" title="ดนตรีบรรยากาศ">' + icon('music') + '</button>' +
         '<a class="iconbtn hide-sm" href="#/dashboard" aria-label="สมุดนักสำรวจ" title="สมุดนักสำรวจ">' + icon('book') + '</a>' +
         '<button class="iconbtn iconbtn--menu" data-shell="menu" aria-label="เมนูบทเรียน" aria-expanded="false">' + icon('menu') + '<span class="hide-sm">บทเรียน</span></button>' +
       '</div></div>';
+  }
+
+  /** ปุ่มบัญชีบนแถบด้านบน: ใครเข้าสู่ระบบอยู่ หรือปุ่มเข้าสู่ระบบ */
+  function account() {
+    var L = AY.cloud.link(), t = AY.cloud.teacher.get();
+    if (t) return '<a class="chip-stat chip-acc" href="#/teacher" title="ครู: ' + esc(t.name || t.user) + '">' + icon('users') + '<b>' + esc(t.name || t.user) + '</b></a>';
+    if (L) return '<a class="chip-stat chip-acc" href="#/dashboard" title="' + esc(L.room + ' เลขที่ ' + L.no) + '">' + icon('users') + '<b>' + esc(L.name) + '</b></a>';
+    return '<a class="chip-stat chip-acc" href="#/login">' + icon('lock') + '<b>เข้าสู่ระบบ</b></a>';
   }
 
   function rail() {
@@ -133,6 +142,15 @@
   var paintTimer = null;
   AY.store.subscribe(function () { clearTimeout(paintTimer); paintTimer = setTimeout(paintShell, 40); });
   AY.bus.on('route', paintShell);
+  AY.bus.on('account', paintShell);
+  AY.bus.on('cloud', function () { clearTimeout(paintTimer); paintTimer = setTimeout(paintShell, 40); });
+
+  // เปิดหนังสือครั้งแรก: ให้เลือกเข้าสู่ระบบเป็นนักเรียนหรือครูก่อน (หรือใช้แบบไม่เข้าระบบ)
+  (function () {
+    var guest = false; try { guest = localStorage.getItem('ayutthaya-guest') === '1'; } catch (e) { /* ignore */ }
+    var name = AY.router.current().name;
+    if (!guest && !AY.cloud.link() && !AY.cloud.teacher.get() && (name === 'home' || !location.hash)) location.replace('#/login');
+  })();
 
   // เริ่มดนตรีหลังผู้ใช้โต้ตอบครั้งแรก (นโยบายเบราว์เซอร์)
   document.addEventListener('pointerdown', function once() { AY.audio.resumeMusicIfWanted(); document.removeEventListener('pointerdown', once); });
