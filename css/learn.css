@@ -21,8 +21,16 @@
 /* แผนที่ใหญ่ */
 .lx-map { padding-top: 48px; }
 .lx-map__frame { max-width: 1240px; }
+.lx-map__crop { aspect-ratio: 2000 / 780; overflow: hidden; }
+.lx-map__img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.lx-map__note { max-width: 1240px; margin: 12px auto 0; text-align: center; color: var(--ink-2); font-size: .85rem; line-height: 1.5; }
+.lx-hero__photo > img { object-position: 50% 50%; }
 .lx-map .map-spot__dot { width: 62px; height: 62px; }
 .lx-map .map-spot__label { font-size: .95rem; }
+@media (max-width: 760px) {
+  .lx-map .map-spot__dot { width: 38px; height: 38px; }
+  .lx-map .map-spot__dot .ic { width: 18px; height: 18px; }
+}
 
 /* การ์ด 5 หัวข้อ */
 .lx-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }

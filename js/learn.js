@@ -9,6 +9,23 @@
   var TOPICS = W.TOPICS;
   var SCENE = { politics: 'reform', society: 'society', economy: 'trade', foreign: 'ships', arts: 'chaiwat' };
 
+  /* แผนที่หน้าแรกใช้ภาพวาดจริง: กรุงศรีอยุธยามุมสูง โดย Johannes Vingboons ราว พ.ศ. 2205 (CC0)
+     ครอปเฉพาะตัวเมือง (ภาพเต็ม 2000x1380 ใช้ช่วงล่าง y 600–1380 = 2000x780)
+     ตำแหน่งจุด [ซ้าย%, บน%] เทียบกับภาพที่ครอปแล้ว วางโดยประมาณ ไม่ใช่พิกัดทางประวัติศาสตร์ */
+  var REAL = AY.media.has('hero');
+  var SPOTS = {
+    politics: [16.5, 19],   // หมู่พระราชวังและวัดหลวงด้านซ้ายของภาพ
+    society: [45, 40],      // ย่านบ้านเรือนกลางเกาะเมือง
+    economy: [64, 63],      // โกดังและท่าเรือริมแม่น้ำ
+    foreign: [24, 84],      // ฝั่งใต้ของแม่น้ำ ที่ตั้งชุมชนชาวต่างชาติ
+    arts: [76, 29]          // หมู่วัดและเจดีย์ด้านขวาของภาพ
+  };
+  var HERO = ['chaiwat_drone', 'chaiwat', 'hero'];
+  function mapArt() {
+    if (!REAL) return AY.art.ancientMap();
+    return '<div class="lx-map__crop"><img class="lx-map__img" src="' + esc(AY.IMG.hero.src) + '" alt="' + esc(AY.IMG.hero.caption) + '" width="2000" height="1380" decoding="async"></div>';
+  }
+
   function lesson(id) { return C.lessons.find(function (l) { return l.id === id; }); }
   function spot(id) { return C.homeHotspots.find(function (h) { return h.id === id; }); }
   function current() { return AY.router.current().name; }
@@ -63,7 +80,7 @@
     render: function () {
       return '' +
         '<section class="hero lx-hero">' +
-          '<div class="hero__art">' + AY.media.or(AY.MEDIA.hero, AY.art.panorama(), { cls: 'hero__photo', caption: false, eager: true }) + '</div>' +
+          '<div class="hero__art">' + AY.media.or(HERO, AY.art.panorama(), { cls: 'hero__photo lx-hero__photo', caption: false, eager: true }) + '</div>' +
           '<div class="hero__veil"></div>' +
           '<div class="hero__content">' +
             '<p class="hero__kicker lx-hero__kicker">สื่อการเรียนรู้วิชาประวัติศาสตร์ มัธยมศึกษาปีที่ 2</p>' +
@@ -71,17 +88,20 @@
             '<p class="lx-hero__by">โดย อ.กนกวรรณ มังฆะรัตน์<br>โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
             '<button class="btn btn--gold btn--lg" data-act="map">' + icon('map') + 'เริ่มสำรวจแผนที่</button>' +
           '</div>' +
-          '<p class="hero__credit">' + (AY.media.has('hero') ? esc(AY.IMG.hero.caption) + '<br>' + esc(AY.media.credit('hero')) : 'ภาพวาดเชิงสันนิษฐาน: กรุงศรีอยุธยายามเย็น') + '</p>' +
+          (AY.media.pick(HERO) ? '<p class="hero__credit">' + esc(AY.IMG[AY.media.pick(HERO)].caption) + '<br>' + esc(AY.media.credit(AY.media.pick(HERO))) + '</p>' : '') +
         '</section>' +
 
         '<section class="page lx-map" id="map">' +
           W.section('แผนที่กรุงศรีอยุธยา: เลือกจุดที่อยากเรียน', 'กดจุดสีทองบนแผนที่ แต่ละจุดมีเนื้อหา ภาพ คลิปสั้น และกิจกรรมให้ลองทำ เรียนหัวข้อไหนก่อนก็ได้') +
-          '<div class="home-map__frame lx-map__frame">' + AY.art.ancientMap() +
+          '<div class="home-map__frame lx-map__frame">' + mapArt() +
             C.homeHotspots.map(function (h) {
-              return '<button class="map-spot" style="left:' + h.x + '%;top:' + h.y + '%" data-spot="' + h.id + '" aria-label="จุดสำรวจ: ' + esc(h.label) + '">' +
+              var p = REAL ? SPOTS[h.id] : [h.x, h.y];
+              return '<button class="map-spot" style="left:' + p[0] + '%;top:' + p[1] + '%" data-spot="' + h.id + '" aria-label="จุดสำรวจ: ' + esc(h.label) + '">' +
                 '<span class="map-spot__dot">' + icon(lesson(h.id).icon) + '</span><span class="map-spot__label">' + esc(h.label) + '</span></button>';
             }).join('') +
           '</div>' +
+          (REAL ? '<p class="lx-map__note">' + esc(AY.IMG.hero.caption) + ' · ' + esc(AY.media.credit('hero')) +
+            '<br>ภาพวาดมองจากทิศใต้ (ทิศเหนืออยู่ด้านบนของภาพ) ตำแหน่งของจุดบนภาพเป็นตำแหน่งโดยประมาณเพื่อช่วยในการเรียน</p>' : '') +
           (AY.media.pick(AY.MEDIA.homeMap) ? '<div class="btnrow btnrow--center"><button class="btn btn--ghost" data-act="realmap">' + icon('scroll') + 'เทียบกับแผนที่จริงที่ชาวฝรั่งเศสวาดในสมัยอยุธยา</button></div>' : '') +
         '</section>' +
 
