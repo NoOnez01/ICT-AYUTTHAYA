@@ -120,8 +120,10 @@
     }, 250);
   }
 
+  var LEARN = !!AY.LEARN; // เว็บเรียนรู้: ไม่มี XP เหรียญ รางวัล หรือการล็อกบท
+
   function award(xp, coins, silent) {
-    if (!xp && !coins) return;
+    if (LEARN || (!xp && !coins)) return;
     S.update(function (s) { s.xp += xp || 0; s.coins += coins || 0; }, 'award');
     if (!silent) notifyGain(xp, coins);
   }
@@ -191,7 +193,7 @@
     doneCount: doneCount,
 
     lockReason: function (id) {
-      if (st().settings.teacher) return null;
+      if (LEARN || st().settings.teacher) return null;
       switch (id) {
         case 'timeline': return game.isDone('explore') ? null : { need: ['explore'], text: 'ผ่านบท "สำรวจอยุธยา" ก่อน' };
         case 'politics': case 'society': case 'economy': case 'foreign': case 'arts':
@@ -235,6 +237,7 @@
 
     /** ตรวจสอบการผ่านบทเรียนและ Achievement */
     check: function () {
+      if (LEARN) return;
       var s = st();
       C.lessons.forEach(function (l) {
         if (l.id === 'home' || s.lessonsDone[l.id]) return;

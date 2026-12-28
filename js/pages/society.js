@@ -67,7 +67,7 @@
       '<label class="field"><span class="sr-only">คำตอบของนักเรียน</span><textarea rows="6" maxlength="2000" data-reflect placeholder="ถ้าฉันเกิดเป็น... ในสมัยอยุธยา ทุกวันฉันจะ...">' + (r ? esc(r.text) : '') + '</textarea></label>' +
       '<div class="reflect__voice"><p class="small muted">' + icon('sound') + ' อยากพูดแทนพิมพ์? อัดเสียงคำตอบของตัวเองไว้ได้ (ไม่บังคับ บันทึกไว้ในเครื่องนี้)</p>' + Wd.voice('answer-society', { student: true }) + '</div>' +
       '<div class="reflect__bar"><span class="muted small" data-count>' + (r ? r.text.length : 0) + '/2000 ตัวอักษร</span>' +
-      '<button class="btn btn--gold" data-submit-reflect>' + icon('send') + (r ? 'ส่งคำตอบอีกครั้ง' : 'ส่งคำตอบ') + '</button></div>' +
+      '<button class="btn btn--gold" data-submit-reflect>' + (AY.LEARN ? icon('check') + 'ตรวจคำตอบ' : icon('send') + (r ? 'ส่งคำตอบอีกครั้ง' : 'ส่งคำตอบ')) + '</button></div>' +
       '<div class="reflect__fb" aria-live="polite">' + (r ? '<p class="saved">' + icon('check') + ' ส่งแล้วเมื่อ ' + new Date(r.at).toLocaleString('th-TH') + '</p>' + reflectFeedback(r.text) : '') + '</div>' +
     '</section>';
   }
@@ -114,6 +114,7 @@
           if (first) AY.game.award(30, 10);
           AY.audio.play('correct');
           AY.game.check();
+          if (AY.LEARN) { root.querySelector('.reflect__fb').innerHTML = reflectFeedback(text); return; }
           root.querySelector('.reflect__fb').innerHTML = '<p class="saved">' + icon('check') + ' ส่งคำตอบแล้ว บันทึกไว้ในสมุดนักสำรวจ</p>' + reflectFeedback(text);
           root.querySelector('[data-submit-reflect]').innerHTML = icon('send') + 'ส่งคำตอบอีกครั้ง';
           Wd.refreshMissions(root);

@@ -9,12 +9,17 @@
   var W = AY.widgets = {};
 
   /* ---------------- Lesson header ---------------- */
+  var LEARN = !!AY.LEARN;
+  /** เว็บเรียนรู้มีเฉพาะ 5 หัวข้อบนแผนที่ เรียงตามลำดับนี้ */
+  W.TOPICS = ['politics', 'society', 'economy', 'foreign', 'arts'];
+
   W.lessonHead = function (id, lead) {
     var l = AY.content.lessons.find(function (x) { return x.id === id; });
+    var no = LEARN ? W.TOPICS.indexOf(id) + 1 : l.no;
     return '<header class="lesson-head">' +
-      '<div class="lesson-head__no" aria-hidden="true">' + (l.no < 10 ? '0' : '') + l.no + '</div>' +
+      '<div class="lesson-head__no" aria-hidden="true">' + (no < 10 ? '0' : '') + no + '</div>' +
       '<div class="lesson-head__text">' +
-        '<p class="lesson-head__tag">บทที่ ' + l.no + ' · ' + esc(l.tag || '') + '</p>' +
+        '<p class="lesson-head__tag">' + (LEARN ? 'หัวข้อที่ ' : 'บทที่ ') + no + ' · ' + esc(l.tag || '') + '</p>' +
         '<h1 class="lesson-head__title">' + esc(l.title) + '</h1>' +
         (lead ? '<p class="lesson-head__lead">' + lead + '</p>' : '') +
         W.voice('lesson-' + id, { compact: true }) +
@@ -23,6 +28,7 @@
 
   /* ---------------- Mission panel ---------------- */
   W.missions = function (id) {
+    if (LEARN) return '';
     var tasks = AY.game.taskProgress(id), pct = AY.game.lessonPct(id), done = AY.game.isDone(id);
     return '<aside class="missions ' + (done ? 'is-done' : '') + '" data-missions="' + id + '" aria-label="ภารกิจประจำบทเรียน">' +
       '<div class="missions__head">' + icon('flag') + '<h2>ภารกิจประจำบท</h2><span class="missions__pct">' + pct + '%</span></div>' +
@@ -45,6 +51,12 @@
 
   /* ---------------- Lesson footer (ก่อนหน้า/ถัดไป) ---------------- */
   W.lessonFoot = function (id) {
+    if (LEARN) {
+      var k = W.TOPICS.indexOf(id), nx = AY.content.lessons.find(function (x) { return x.id === W.TOPICS[(k + 1) % W.TOPICS.length]; });
+      return '<nav class="lesson-foot" aria-label="เปลี่ยนหัวข้อ">' +
+        '<a class="foot-link foot-link--prev" href="#/home">' + icon('map') + '<span><small>กลับไปที่</small>แผนที่กรุงศรีอยุธยา</span></a>' +
+        '<a class="foot-link foot-link--next" href="#/' + nx.id + '"><span><small>หัวข้อถัดไป</small>' + esc(nx.title) + '</span>' + icon('right') + '</a></nav>';
+    }
     var L = AY.content.lessons, i = L.findIndex(function (x) { return x.id === id; });
     var prev = L[i - 1], next = L[i + 1];
     function link(l, dir) {

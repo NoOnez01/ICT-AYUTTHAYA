@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AYUTTHAYA – สื่อการเรียนรู้ประวัติศาสตร์ เรื่อง อยุธยา</title>
+  <meta name="description" content="สื่อการเรียนรู้วิชาประวัติศาสตร์ มัธยมศึกษาปีที่ 2 เรื่อง อยุธยา แบบอินเทอร์แอกทีฟ เลือกเรียนจากแผนที่ 5 หัวข้อ ไม่ต้องเข้าสู่ระบบ">
+  <meta name="theme-color" content="#22140D">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322140D'/%3E%3Cpath d='M32 8l4 10h-8zM24 20h16l3 10H21zM19 32h26l3 22H16z' fill='%23C9A24E'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Sarabun:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/learn.css">
+  <!-- โหมดเว็บเรียนรู้: ไม่มีการเข้าสู่ระบบ ไม่ล็อกบท ไม่เก็บคะแนน -->
+  <script>window.AY = { LEARN: true };</script>
+</head>
+<body class="is-learn">
+  <a class="skip-link" href="#view">ข้ามไปยังเนื้อหา</a>
+
+  <header class="topbar" id="topbar"></header>
+
+  <div class="drawer-scrim" id="drawerScrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="เมนูหัวข้อ" aria-hidden="true"></aside>
+
+  <main id="view" class="view" tabindex="-1"></main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="modal-root" id="modalRoot"></div>
+  <div class="intro-root" id="introRoot"></div>
+
+  <noscript>
+    <p style="padding:2rem;font-family:sans-serif">กรุณาเปิดใช้งาน JavaScript เพื่อใช้สื่อการเรียนรู้นี้</p>
+  </noscript>
+
+  <script src="assets/img/credits.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/ui.js"></script>
+  <script src="js/core/router.js"></script>
+  <script src="js/core/media.js"></script>
+  <script src="js/core/voice.js"></script>
+  <script src="js/data/content.js"></script>
+  <script src="js/data/content-more.js"></script>
+  <script src="js/data/home-topics.js"></script>
+  <script src="js/data/media-map.js"></script>
+  <script src="js/core/game.js"></script>
+  <script src="js/art/art.js"></script>
+  <script src="js/art/iso.js"></script>
+  <script src="js/art/worldmap.js"></script>
+  <script src="js/art/model3d.js"></script>
+  <script src="js/components/widgets.js"></script>
+  <!-- home.js ให้แผนที่โบราณ (AY.art.ancientMap) หน้าแรกของเว็บนี้อยู่ใน learn.js -->
+  <script src="js/pages/home.js"></script>
+  <script src="js/pages/politics.js"></script>
+  <script src="js/pages/society.js"></script>
+  <script src="js/pages/economy.js"></script>
+  <script src="js/pages/foreign.js"></script>
+  <script src="js/pages/arts.js"></script>
+  <script src="js/learn.js"></script>
+</body>
+</html>

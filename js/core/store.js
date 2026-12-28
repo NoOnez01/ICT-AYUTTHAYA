@@ -7,7 +7,9 @@ window.AY = window.AY || {};
 (function (AY) {
   'use strict';
 
-  var KEY = 'ayutthaya-textbook-v1';
+  // เว็บเรียนรู้ (learn.html) ไม่เก็บคะแนนหรือความคืบหน้า จำเฉพาะการตั้งค่าเสียงของเครื่องนี้
+  var LEARN = !!AY.LEARN;
+  var KEY = LEARN ? 'ayutthaya-learn-v1' : 'ayutthaya-textbook-v1';
 
   function defaults() {
     return {
@@ -46,6 +48,7 @@ window.AY = window.AY || {};
   function load() {
     try {
       var raw = window.localStorage.getItem(KEY);
+      if (raw && LEARN) { var d = defaults(); merge(d.settings, JSON.parse(raw).settings); d.settings.teacher = false; return d; }
       if (raw) return merge(defaults(), JSON.parse(raw));
     } catch (e) { /* storage blocked or corrupted — start fresh */ }
     return defaults();
@@ -56,7 +59,7 @@ window.AY = window.AY || {};
   var saveTimer = null;
 
   function persist() {
-    try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    try { window.localStorage.setItem(KEY, JSON.stringify(LEARN ? { settings: state.settings } : state)); } catch (e) { /* ignore */ }
   }
 
   function emit(reason) {
