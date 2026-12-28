@@ -600,11 +600,12 @@ button { font: inherit; color: inherit; }
 .rings__viz { position: relative; width: 280px; height: 280px; margin: 0 auto; }
 .ring { position: absolute; border-radius: 50%; border: 2px solid var(--brown-3); cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding-top: 6px; font-size: .78rem; font-weight: 600; transition: filter .2s, box-shadow .2s; }
 .ring span { pointer-events: none; }
-.ring--3 { inset: 0; background: #E3D6BA; }
-.ring--2 { inset: 32px; background: #D6C49E; }
-.ring--1 { inset: 64px; background: #C4AD7E; }
-.ring--0 { inset: 100px; background: var(--lacquer); color: var(--gold-l); align-items: center; padding: 0; }
-.ring:hover, .ring.is-active { box-shadow: 0 0 0 4px var(--gold); z-index: 1; }
+/* ลำดับชั้นคงที่: วงในอยู่บนวงนอกเสมอ (ถ้ายกวงที่ชี้/เลือกขึ้นมา วงนอกจะทับวงในจนกดวงในไม่ได้) */
+.ring--3 { inset: 0; background: #E3D6BA; z-index: 1; }
+.ring--2 { inset: 32px; background: #D6C49E; z-index: 2; }
+.ring--1 { inset: 64px; background: #C4AD7E; z-index: 3; }
+.ring--0 { inset: 100px; background: var(--lacquer); color: var(--gold-l); align-items: center; padding: 0; z-index: 4; }
+.ring:hover, .ring.is-active { box-shadow: 0 0 0 4px var(--gold); }
 .rings__info h3 { color: var(--terra-d); }
 .royal-sec { margin-top: 30px; }
 .royal {

@@ -53,6 +53,9 @@
 .lx-foot p { margin: 2px 0; }
 .lx-foot b { color: var(--ink); }
 
+/* เว็บเรียนรู้ไม่มีส่วน "จุดตรวจความเข้าใจ" ท้ายบท */
+.is-learn .checkpoint { display: none; }
+
 /* บทเรียนไม่มีแผงภารกิจ: ถ้าคอลัมน์ข้างว่าง ให้เนื้อหาเต็มความกว้าง */
 .is-learn .side-sticky:empty { display: none; }
 .is-learn .two-col:has(> .side-sticky:empty) { grid-template-columns: 1fr; }
