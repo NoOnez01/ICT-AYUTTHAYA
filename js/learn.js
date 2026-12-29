@@ -37,7 +37,7 @@
     return '<div class="topbar__in">' +
       '<a class="brand" href="#/home" aria-label="AYUTTHAYA หน้าแรก">' +
         '<svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l2.4 6h-4.8z" fill="#E6C77E"/><path d="M14.5 11h11l1.6 6h-14.2z" fill="#C9A24E"/><path d="M11 19h18l2 18H9z" fill="#C9A24E"/><path d="M17 37v-8a3 3 0 016 0v8" fill="#22140D"/></svg>' +
-        '<span class="brand__t"><b>AYUTTHAYA</b><small>สื่อการเรียนรู้ประวัติศาสตร์ ม.2</small></span></a>' +
+        '<span class="brand__t"><b>AYUTTHAYA</b><small>สื่อการสอนเชิงโต้ตอบประวัติศาสตร์ ม.2</small></span></a>' +
       '<p class="topbar__where">' + esc(where) + '</p>' +
       '<div class="topbar__tools">' +
         (k >= 0 ? '<a class="chip-stat chip-acc" href="#/home">' + icon('map') + '<b>แผนที่</b></a>' : '') +
@@ -83,9 +83,7 @@
           '<div class="hero__art">' + AY.media.or(HERO, AY.art.panorama(), { cls: 'hero__photo lx-hero__photo', caption: false, eager: true }) + '</div>' +
           '<div class="hero__veil"></div>' +
           '<div class="hero__content">' +
-            '<h1 class="hero__title"><span class="hero__en">AYUTTHAYA</span>' +
-              '<span class="hero__kicker lx-hero__kicker">สื่อการเรียนรู้วิชาประวัติศาสตร์ มัธยมศึกษาปีที่ 2</span>' +
-              '<span class="hero__th">เรื่อง อยุธยา</span></h1>' +
+            '<h1 class="hero__title"><span class="hero__en">AYUTTHAYA</span><span class="hero__th">เรื่อง อยุธยา</span></h1>' +
             '<p class="lx-hero__by">โดย อ.กนกวรรณ มังฆะรัตน์<br>โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
             '<button class="btn btn--gold btn--lg" data-act="map">' + icon('map') + 'เริ่มสำรวจแผนที่</button>' +
           '</div>' +
@@ -114,7 +112,7 @@
               '<span class="lx-card__b"><small>' + icon(l.icon) + 'หัวข้อที่ ' + (i + 1) + ' · ' + esc(l.tag) + '</small><b>' + esc(l.title) + '</b><span>' + esc(h.ask) + '</span></span></a></li>';
           }).join('') + '</ol></section>' +
 
-        '<footer class="lx-foot"><p><b>สื่อการเรียนรู้วิชาประวัติศาสตร์ มัธยมศึกษาปีที่ 2 เรื่อง อยุธยา</b></p>' +
+        '<footer class="lx-foot"><p><b>ประวัติศาสตร์ มัธยมศึกษาปีที่ 2 เรื่อง อยุธยา</b></p>' +
           '<p>โดย อ.กนกวรรณ มังฆะรัตน์ · โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
           '<p class="muted small">ภาพจริงจาก Wikimedia Commons และแหล่งอ้างอิงตามที่ระบุใต้ภาพ ภาพวาดประกอบเป็นภาพเชิงสันนิษฐาน</p></footer>';
     },
@@ -170,7 +168,7 @@
         '<circle cx="' + (side === 'l' ? 278 : 22) + '" cy="360" r="12" fill="#C9A24E"/></svg></div>';
     };
     root.innerHTML = '<div class="gate" role="dialog" aria-label="ประตูสู่อาณาจักรอยุธยา">' + door('l') + door('r') +
-      '<div class="gate__center"><h1>AYUTTHAYA</h1><p class="gate__k">สื่อการเรียนรู้วิชาประวัติศาสตร์ ม.2</p><p class="gate__th">เรื่อง อยุธยา</p><p class="gate__by">โดย อ.กนกวรรณ มังฆะรัตน์ · โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
+      '<div class="gate__center"><h1>AYUTTHAYA</h1><p class="gate__k">สื่อการสอนเชิงโต้ตอบประวัติศาสตร์ ม.2</p><p class="gate__th">เรื่อง อยุธยา</p><p class="gate__by">โดย อ.กนกวรรณ มังฆะรัตน์ · โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
       '<button class="btn btn--gold btn--lg" data-gate>' + icon('compass') + 'เปิดประตู</button><button class="gate__skip" data-gate-skip>ข้าม</button></div></div>';
     var g = root.querySelector('.gate');
     function open(skip) {
