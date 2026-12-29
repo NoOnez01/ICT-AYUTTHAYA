@@ -10,7 +10,7 @@
 /* ภาพหัวเรื่อง: ชื่อสื่อ ผู้จัดทำ โรงเรียน */
 .lx-hero { min-height: min(78vh, 720px); min-height: min(78svh, 720px); }
 .lx-hero .hero__content { padding-bottom: 72px; }
-.lx-hero__kicker { font-size: clamp(1rem, 2.2vw, 1.25rem); letter-spacing: .01em; }
+.lx-hero__kicker { font-size: clamp(1rem, 2.2vw, 1.25rem); letter-spacing: .01em; font-family: var(--f-body); margin: 6px 0 0; }
 .lx-hero__by {
   margin: 4px 0 22px; padding-left: 14px; border-left: 3px solid var(--gold);
   color: var(--beige); font-size: clamp(1rem, 2vw, 1.15rem); line-height: 1.6; text-shadow: 0 1px 8px rgba(0,0,0,.6);

@@ -83,8 +83,9 @@
           '<div class="hero__art">' + AY.media.or(HERO, AY.art.panorama(), { cls: 'hero__photo lx-hero__photo', caption: false, eager: true }) + '</div>' +
           '<div class="hero__veil"></div>' +
           '<div class="hero__content">' +
-            '<p class="hero__kicker lx-hero__kicker">สื่อการเรียนรู้วิชาประวัติศาสตร์ มัธยมศึกษาปีที่ 2</p>' +
-            '<h1 class="hero__title"><span class="hero__en">AYUTTHAYA</span><span class="hero__th">เรื่อง อยุธยา</span></h1>' +
+            '<h1 class="hero__title"><span class="hero__en">AYUTTHAYA</span>' +
+              '<span class="hero__kicker lx-hero__kicker">สื่อการเรียนรู้วิชาประวัติศาสตร์ มัธยมศึกษาปีที่ 2</span>' +
+              '<span class="hero__th">เรื่อง อยุธยา</span></h1>' +
             '<p class="lx-hero__by">โดย อ.กนกวรรณ มังฆะรัตน์<br>โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
             '<button class="btn btn--gold btn--lg" data-act="map">' + icon('map') + 'เริ่มสำรวจแผนที่</button>' +
           '</div>' +
@@ -169,7 +170,7 @@
         '<circle cx="' + (side === 'l' ? 278 : 22) + '" cy="360" r="12" fill="#C9A24E"/></svg></div>';
     };
     root.innerHTML = '<div class="gate" role="dialog" aria-label="ประตูสู่อาณาจักรอยุธยา">' + door('l') + door('r') +
-      '<div class="gate__center"><p class="gate__k">สื่อการเรียนรู้วิชาประวัติศาสตร์ ม.2</p><h1>AYUTTHAYA</h1><p class="gate__th">เรื่อง อยุธยา</p><p class="gate__by">โดย อ.กนกวรรณ มังฆะรัตน์ · โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
+      '<div class="gate__center"><h1>AYUTTHAYA</h1><p class="gate__k">สื่อการเรียนรู้วิชาประวัติศาสตร์ ม.2</p><p class="gate__th">เรื่อง อยุธยา</p><p class="gate__by">โดย อ.กนกวรรณ มังฆะรัตน์ · โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
       '<button class="btn btn--gold btn--lg" data-gate>' + icon('compass') + 'เปิดประตู</button><button class="gate__skip" data-gate-skip>ข้าม</button></div></div>';
     var g = root.querySelector('.gate');
     function open(skip) {
