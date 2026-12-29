@@ -83,7 +83,7 @@
           '<div class="hero__art">' + AY.media.or(HERO, AY.art.panorama(), { cls: 'hero__photo lx-hero__photo', caption: false, eager: true }) + '</div>' +
           '<div class="hero__veil"></div>' +
           '<div class="hero__content">' +
-            '<h1 class="hero__title"><span class="hero__en">AYUTTHAYA</span><span class="hero__th">เรื่อง อยุธยา</span></h1>' +
+            '<h1 class="hero__title"><span class="hero__en">AYUTTHAYA</span><span class="hero__kicker lx-hero__kicker">การเรียนรู้วิชาประวัติศาสตร์ มัธยมศึกษาปีที่ 2</span><span class="hero__th">เรื่อง อยุธยา</span></h1>' +
             '<p class="lx-hero__by">โดย อ.กนกวรรณ มังฆะรัตน์<br>โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
             '<button class="btn btn--gold btn--lg" data-act="map">' + icon('map') + 'เริ่มสำรวจแผนที่</button>' +
           '</div>' +
@@ -112,7 +112,7 @@
               '<span class="lx-card__b"><small>' + icon(l.icon) + 'หัวข้อที่ ' + (i + 1) + ' · ' + esc(l.tag) + '</small><b>' + esc(l.title) + '</b><span>' + esc(h.ask) + '</span></span></a></li>';
           }).join('') + '</ol></section>' +
 
-        '<footer class="lx-foot"><p><b>ประวัติศาสตร์ มัธยมศึกษาปีที่ 2 เรื่อง อยุธยา</b></p>' +
+        '<footer class="lx-foot"><p><b>การเรียนรู้วิชาประวัติศาสตร์ มัธยมศึกษาปีที่ 2 เรื่อง อยุธยา</b></p>' +
           '<p>โดย อ.กนกวรรณ มังฆะรัตน์ · โรงเรียนปรินส์รอยแยลส์วิทยาลัย</p>' +
           '<p class="muted small">ภาพจริงจาก Wikimedia Commons และแหล่งอ้างอิงตามที่ระบุใต้ภาพ ภาพวาดประกอบเป็นภาพเชิงสันนิษฐาน</p></footer>';
     },
